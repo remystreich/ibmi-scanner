@@ -102,8 +102,21 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(appErr.status).json({ error: appErr.message, code: appErr.code });
 });
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`IBM i Reference Explorer : http://${HOST}:${PORT}${client.MOCK ? '  (mode simulé)' : ''}`);
+// Express 5 appelle ce callback aussi en cas d'échec d'écoute : il faut tester l'erreur.
+const server = app.listen(PORT, HOST, (err) => {
+  if (err) {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`Le port ${PORT} est déjà utilisé : un autre serveur tourne sans doute déjà ` +
+        '(par exemple « npm run mock » dans un autre terminal). Arrêtez-le (Ctrl+C) ' +
+        `ou choisissez un autre port : PORT=${PORT + 1} npm start`);
+    } else {
+      console.error(`Impossible d'écouter sur ${HOST}:${PORT} : ${err.message}`);
+    }
+    process.exit(1);
+  }
+  console.log(client.MOCK
+    ? `IBM i Reference Explorer : http://${HOST}:${PORT}  (MODE SIMULÉ : données fictives, aucune connexion IBM i)`
+    : `IBM i Reference Explorer : http://${HOST}:${PORT}`);
 });
 
 function shutdown() {

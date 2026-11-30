@@ -7,10 +7,11 @@
 
 const fs = require('fs');
 const path = require('path');
-const { firstLine, errorText } = require('./ibmiClient');
+const { firstLine, errorText, MOCK } = require('./ibmiClient');
 
 const CACHE_DIR = path.join(__dirname, '..', 'cache');
-const CACHE_VERSION = 2;
+// v3 : les caches du mode simulé sont séparés de ceux du mode réel (anciens caches ignorés)
+const CACHE_VERSION = 3;
 
 const KNOWN_MSG = {
   CPF3033: 'aucun programme trouvé',
@@ -78,7 +79,7 @@ function num(v) {
 }
 
 function cacheKey(host, libraries) {
-  return `${host}_${libraries.join('_')}`.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200);
+  return `${MOCK ? 'MOCK_' : ''}${host}_${libraries.join('_')}`.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200);
 }
 
 function cachePath(host, libraries) {
@@ -91,6 +92,7 @@ function readCache(host, libraries) {
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (data.cacheVersion !== CACHE_VERSION) return null;
+    if (!!data.mock !== MOCK) return null; // jamais de données fictives en mode réel (et inversement)
     return data;
   } catch (_) {
     return null;
@@ -277,6 +279,7 @@ async function scan(session, runExclusive, libraries, { forceRefresh = false } =
 
   const data = {
     cacheVersion: CACHE_VERSION,
+    mock: MOCK,
     scannedAt: new Date().toISOString(),
     host: session.host,
     libraries,

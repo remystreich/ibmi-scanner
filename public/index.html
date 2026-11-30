@@ -444,6 +444,18 @@
     background: #f8fafc;
   }
   .modal-status { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .mock-banner {
+    display: none;
+    margin: 4px 20px 10px;
+    padding: 9px 12px;
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    color: #78350f;
+    font-size: 12.5px;
+  }
+  .mock-banner.show { display: block; }
+  .mock-banner code { background: #fef3c7; padding: 0 4px; border-radius: 3px; }
   .modal-error {
     display: none;
     margin: 0 20px 10px;
@@ -580,6 +592,11 @@
     <div class="modal-head">
       <h2>Connexion IBM i</h2>
       <p id="connModalSub">Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.</p>
+    </div>
+    <div class="mock-banner" id="mockBanner">
+      <b>Mode simulé</b> : le serveur a été lancé avec <code>npm run mock</code>. Aucune connexion n'est faite à l'hôte saisi,
+      les données sont fictives (bibliothèques APPPTF, APPPGM, APPDTA). Pour un vrai IBM i, arrêtez ce serveur
+      (Ctrl+C) puis lancez <code>npm start</code>.
     </div>
     <div class="modal-body">
       <div class="form-2col">
@@ -1785,6 +1802,7 @@ function openConnModal() {
   f('fSecure').checked = conn.sessionId ? conn.secure : (prefs.secure != null ? !!prefs.secure : !!serverConfig.secure);
   f('fForce').checked = false;
   f('fPassword').value = '';
+  f('mockBanner').classList.toggle('show', !!serverConfig.mock);
   f('fPasswordHelp').textContent = conn.sessionId
     ? 'Déjà connecté : laissez vide pour réutiliser la session en cours.'
     : (serverConfig.mock ? 'Mode simulé : n\'importe quel mot de passe (« bad » simule un refus).'

@@ -65,6 +65,7 @@
   }
 
   function showSource(zone, source, currentName) {
+    window.shownSource = source; // lu par le panneau IA, si l'utilisateur coche « Inclure le code affiché »
     const title = el('div', 'muted', `${source.library}/${source.file}(${source.member}) · ${source.lines.length} lignes · lecture seule`);
     const tools = el('div', 'fields-toolbar');
     const search = el('input');

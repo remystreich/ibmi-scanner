@@ -54,6 +54,31 @@ le JSON exporté ne contient aucun source, et rien n'est écrit sur le disque).
   (`addons/source-viewer/public/keywords.json`), un autre mot surligne ses occurrences.
 * Tests : `node --test addons/source-viewer/source-viewer.test.js`
 
+## Assistant IA (bouton « Claude »)
+
+Un chat ancré à droite du scanner. Claude consulte lui-même les données du site (recherche d'objets, détail,
+appelants et références, objet affiché) et les pages du wiki ; chaque consultation s'affiche dans la discussion.
+
+* **Clé API obligatoire** : à ajouter dans l'encart de la fenêtre « Connexion IBM i ». Elle est enregistrée **en clair**
+  dans le fichier `.env` du site (ignoré par Git), sous `ANTHROPIC_API_KEY`. Une installation = une clé : toute
+  personne qui ouvre ce site l'utilise, et en enregistrer une autre la remplace. L'usage est facturé par Anthropic.
+* Ce qui part chez Anthropic : vos messages et les résultats des consultations (noms, descriptions, références).
+  Le code ouvert n'est lu que si « Partager le code ouvert » est coché. Hôte, profil et propriétaires ne font partie
+  d'aucun outil, mais un nom ou une description peut être confidentiel : vérifiez que vous avez le droit de les transmettre.
+* Claude n'a aucun accès à l'IBM i : il ne lance ni scan, ni lecture de source.
+* Le serveur n'écoute que sur `127.0.0.1` en HTTP : il n'est pas conçu pour être partagé sur un réseau.
+* **Signalement automatique** : quand Claude constate qu'une information manque ou est fausse, il lit la liste des
+  manques déjà signalés puis, si le sujet est nouveau, ajoute un intitulé et une courte description dans
+  `docs/manquant.md`. Le commit va sur la branche `signalements-claude` ; `main` n'est jamais poussée.
+  Lire le fichier : https://github.com/dylan-bialade/wiki-ibm/blob/signalements-claude/docs/manquant.md
+  Après intégration, garder le titre et passer le statut à « traité ».
+  - Ajout **sans relecture** dans un dépôt public. Code, liens, secrets, adresses et noms du scan (bibliothèques,
+    objets, hôte, profil) sont bloqués, mais ce filtre ne détecte pas tout (nom d'entreprise, énoncé…).
+  - Le serveur utilise un clone du wiki (`WIKI_DIR`, par défaut `wiki-ibm` dans le dossier utilisateur) et les
+    identifiants Git de la machine : une clé API ne donne aucun droit sur GitHub. Sur un autre PC, il faut un droit
+    d'écriture sur le wiki. Désactiver : `WIKI_SIGNALEMENT=0`. 20 ajouts par jour au maximum.
+* Tests (fausse API, dépôt Git local jetable) : `node --test addons/ai-assistant/ai-assistant.test.js addons/ai-assistant/signalement.test.js`
+
 ## Données
 
 * Les scans sont mis en cache dans `cache/` (sans identifiants). Cochez « Forcer le rafraîchissement » pour relancer.

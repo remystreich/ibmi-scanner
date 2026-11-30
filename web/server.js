@@ -1,14 +1,16 @@
 'use strict';
 
-require('dotenv').config();
-
 const path = require('path');
+const ROOT = path.join(__dirname, '..');
+require('dotenv').config({ path: path.join(ROOT, '.env'), quiet: true });
+
 const express = require('express');
-const validate = require('./services/validate');
-const { AppError } = validate;
-const client = require('./services/ibmiClient');
-const scanner = require('./services/scanner');
-const inspector = require('./services/inspector');
+const core = require('@ibmi-explorer/core');
+const validate = core;
+const { AppError } = core;
+const client = require('./ibmiClient');
+
+const cache = core.createFileCache(path.join(ROOT, 'cache'));
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 3000;
@@ -16,7 +18,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(ROOT, 'ui')));
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -66,8 +68,13 @@ app.post('/api/scan', wrap(async (req, res) => {
   const libraries = validate.libraryList(b.libraries);
   const session = client.getSession(b.sessionId);
   const started = Date.now();
-  const data = await scanner.scan(session, client.runExclusive, libraries, {
-    forceRefresh: b.forceRefresh === true
+  const data = await core.scan({
+    run: (fn) => client.runExclusive(session, fn),
+    host: session.host,
+    libraries,
+    forceRefresh: b.forceRefresh === true,
+    mock: client.MOCK,
+    cache
   });
   console.log(`[scan] ${session.host} ${libraries.join(',')} — ${data.cached ? 'cache' : (data.pgmref.length + ' lignes')} en ${Date.now() - started} ms`);
   res.json(data);
@@ -83,7 +90,7 @@ app.post('/api/fields', wrap(async (req, res) => {
   }
   const session = client.getSession(b.sessionId);
   const result = await client.runExclusive(session, (conn) =>
-    inspector.describeFile(conn, { library, file, objAttribute: b.objAttribute, libraries })
+    core.describeFile(conn, { library, file, objAttribute: b.objAttribute, libraries })
   );
   res.json(result);
 }));

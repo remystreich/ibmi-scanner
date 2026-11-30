@@ -381,6 +381,11 @@ function createMockConnection() {
         }));
       }
       if (/SYSCOLUMNS2/.test(sql)) return [];
+      if (/SYSPARTITIONSTAT/.test(sql)) {
+        // Membres sources fictifs : même nom que l'objet, type = attribut de l'objet
+        const obj = Object.values(OBJECTS).flat().find(o => o[0] === params[2] && o[1] !== '*DTAARA');
+        return obj ? [{ SOURCE_TYPE: obj[2] }] : [];
+      }
       throw new Error('[SQL0104] Requête non simulée.');
     },
     close() {}

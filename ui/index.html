@@ -455,6 +455,8 @@
     font-size: 12.5px;
   }
   .mock-banner.show { display: block; }
+  .src-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn.small { padding: 3px 9px; font-size: 11.5px; }
   .mock-banner code { background: #fef3c7; padding: 0 4px; border-radius: 3px; }
   .modal-error {
     display: none;
@@ -590,7 +592,7 @@
 <div class="modal-backdrop" id="connModal">
   <form class="modal" id="connForm" autocomplete="off">
     <div class="modal-head">
-      <h2>Connexion IBM i</h2>
+      <h2 id="connTitle">Connexion IBM i</h2>
       <p id="connModalSub">Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.</p>
     </div>
     <div class="mock-banner" id="mockBanner">
@@ -599,7 +601,7 @@
       (Ctrl+C) puis lancez <code>npm start</code>.
     </div>
     <div class="modal-body">
-      <div class="form-2col">
+      <div class="form-2col" id="rowCreds">
         <div class="form-row">
           <label for="fHost">Hôte / IP</label>
           <input type="text" id="fHost" placeholder="192.168.1.10" required>
@@ -609,7 +611,7 @@
           <input type="text" id="fUser" placeholder="MONPROFIL" required style="text-transform:uppercase">
         </div>
       </div>
-      <div class="form-row">
+      <div class="form-row" id="rowPassword">
         <label for="fPassword">Mot de passe</label>
         <input type="password" id="fPassword" autocomplete="current-password">
         <div class="help" id="fPasswordHelp">Conservé uniquement en mémoire pendant la session, jamais enregistré.</div>
@@ -620,7 +622,7 @@
         <div class="help">Séparées par des virgules, par ordre de priorité : si un objet existe dans plusieurs bibliothèques, la première l'emporte (comme une *LIBL).</div>
       </div>
       <div class="check-row">
-        <label><input type="checkbox" id="fSecure"> Connexion chiffrée (TLS)</label>
+        <label id="lblSecure"><input type="checkbox" id="fSecure"> Connexion chiffrée (TLS)</label>
         <label><input type="checkbox" id="fForce"> Forcer le rafraîchissement (ignorer le cache)</label>
       </div>
     </div>
@@ -702,6 +704,33 @@ let dataset = null;   // données de /api/scan ou import
 let model = null;     // modèle construit pour le rendu
 let serverConfig = { mock: false };
 
+/*
+ * Hôte de l'interface : application web (fetch vers le serveur local 127.0.0.1)
+ * ou extension VS Code (messages avec l'extension, même contrat que l'API REST).
+ */
+const vscodeApi = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+const IN_VSCODE = !!vscodeApi;
+const pendingCalls = new Map();
+let callSeq = 0;
+if (IN_VSCODE) {
+  window.addEventListener('message', (ev) => {
+    const m = ev.data || {};
+    if (m.type === 'response') {
+      const p = pendingCalls.get(m.id);
+      if (!p) return;
+      pendingCalls.delete(m.id);
+      if (m.ok) p.resolve(m.data);
+      else {
+        const e = new Error(m.error || 'Erreur');
+        e.code = m.code;
+        p.reject(e);
+      }
+    } else if (m.type === 'event') {
+      handleHostEvent(m);
+    }
+  });
+}
+
 // Identifiants : en mémoire uniquement (jamais en localStorage)
 const conn = { sessionId: null, host: '', user: '', password: '', secure: false };
 const fieldsCache = new Map();
@@ -728,12 +757,21 @@ function formatSize(bytes) {
 
 function dash(v) { return v == null || v === '' ? '—' : v; }
 
+// Dans VS Code, les préférences sont conservées par l'extension (état global)
+let vscodePrefs = IN_VSCODE ? { ...(window.IBMI_INITIAL_PREFS || {}) } : null;
+
 function loadPrefs() {
+  if (IN_VSCODE) return { ...vscodePrefs };
   try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (_) { return {}; }
 }
 function savePrefs(patch) {
   const p = { ...loadPrefs(), ...patch };
   delete p.password; // ceinture et bretelles
+  if (IN_VSCODE) {
+    vscodePrefs = p;
+    api('/api/prefs', p).catch(() => {});
+    return;
+  }
   localStorage.setItem(LS_KEY, JSON.stringify(p));
 }
 
@@ -1327,8 +1365,8 @@ function render() {
 
   if (!model) {
     app.innerHTML = `<div class="empty-state">
-      <div>Aucune donnée chargée. Connectez-vous à un IBM i pour scanner une liste de bibliothèques,<br>ou importez un scan exporté au format JSON.</div>
-      <button class="btn primary" onclick="openConnModal()">Connexion IBM i</button></div>`;
+      <div>Aucune donnée chargée. ${IN_VSCODE ? 'Scannez une liste de bibliothèques sur le système connecté à Code for IBM i' : 'Connectez-vous à un IBM i pour scanner une liste de bibliothèques'},<br>ou importez un scan exporté au format JSON.</div>
+      <button class="btn primary" data-action="connect">${IN_VSCODE ? 'Scanner des bibliothèques' : 'Connexion IBM i'}</button></div>`;
     document.getElementById('focusBanner').classList.remove('show');
     return;
   }
@@ -1557,7 +1595,10 @@ function renderPropsTab(body, o) {
       <dt>Jours d'utilisation</dt><dd>${esc(dash(m.daysUsedCount))}</dd>
     </dl>`;
     if (m.sourceFile || m.sourceMember) {
-      html += `<div class="block"><h4>Source</h4><span class="src">${esc(m.sourceLibrary || '?')}/${esc(m.sourceFile || '?')}(${esc(m.sourceMember || '?')})</span></div>`;
+      const canOpen = serverConfig.canOpenSource && serverConfig.connected && m.sourceLibrary && m.sourceFile && m.sourceMember;
+      html += `<div class="block"><h4>Source</h4><div class="src-line"><span class="src">${esc(m.sourceLibrary || '?')}/${esc(m.sourceFile || '?')}(${esc(m.sourceMember || '?')})</span>` +
+        (canOpen ? `<button class="btn primary small" data-open-source="${esc(o.name)}" title="Ouvrir le membre source dans l'éditeur">Ouvrir le source</button>` : '') +
+        '</div></div>';
     }
   } else {
     html += `<div class="muted">Aucune métadonnée DSPOBJD : l'objet n'a pas été trouvé dans les bibliothèques scannées${dataset && dataset.source === 'import' && !Object.keys(dataset.objectsMeta || {}).length ? ' (import JSON sans métadonnées)' : ''}.</div>`;
@@ -1610,9 +1651,9 @@ async function renderFieldsTab(body, o) {
   const cached = fieldsCache.get(key);
   if (cached) { drawFields(body, o, cached); return; }
 
-  if (!conn.sessionId && !conn.password && !serverConfig.mock) {
+  if (!conn.sessionId && !conn.password && !serverConfig.mock && !serverConfig.passwordless) {
     body.innerHTML = `<div class="muted">La structure est lue en direct sur l'IBM i (DSPFFD).</div>
-      <button class="btn primary" style="margin-top:10px" onclick="openConnModal()">Se connecter</button>`;
+      <button class="btn primary" style="margin-top:10px" data-action="connect">Se connecter</button>`;
     return;
   }
 
@@ -1629,7 +1670,7 @@ async function renderFieldsTab(body, o) {
   } catch (err) {
     if (state.drawer.name !== o.name) return;
     body.innerHTML = `<div class="err-line">${esc(err.message)}</div>` +
-      (err.code === 'NO_CREDENTIALS' ? '<button class="btn primary" style="margin-top:10px" onclick="openConnModal()">Se connecter</button>' : '');
+      (err.code === 'NO_CREDENTIALS' ? '<button class="btn primary" style="margin-top:10px" data-action="connect">Se connecter</button>' : '');
   }
 }
 
@@ -1691,8 +1732,32 @@ function drawFields(body, o, res) {
 
 /* Navigation depuis les listes du tiroir */
 document.getElementById('drawerBody').addEventListener('click', (ev) => {
+  const src = ev.target.closest('[data-open-source]');
+  if (src) { openSource(src.dataset.openSource, src); return; }
   const link = ev.target.closest('[data-goto]');
   if (link) selectNode(link.dataset.goto);
+});
+
+/** Ouvre le membre source d'un objet dans l'éditeur (extension VS Code uniquement). */
+async function openSource(name, button) {
+  const o = model && model.objects.get(name);
+  const m = o && o.meta;
+  if (!m) return;
+  if (button) button.disabled = true;
+  try {
+    await api('/api/openSource', {
+      library: m.sourceLibrary, file: m.sourceFile, member: m.sourceMember, objAttribute: m.objAttribute
+    });
+  } catch (err) {
+    alert('Ouverture du source impossible : ' + err.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+/* Boutons « Se connecter » / « Scanner » insérés dynamiquement */
+document.addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-action="connect"]')) openConnModal();
 });
 document.querySelectorAll('#drawerTabs button').forEach(b => {
   b.addEventListener('click', () => {
@@ -1727,6 +1792,13 @@ document.querySelectorAll('#drawerTabs button').forEach(b => {
    ================================================================== */
 
 async function api(path, body) {
+  if (IN_VSCODE) {
+    const id = ++callSeq;
+    return new Promise((resolve, reject) => {
+      pendingCalls.set(id, { resolve, reject });
+      vscodeApi.postMessage({ type: 'request', id, path, body: body || null });
+    });
+  }
   let res;
   try {
     res = await fetch(path, {
@@ -1759,7 +1831,7 @@ async function openSession() {
 /** Appel avec la session courante ; rouvre la session si elle a expiré. */
 async function apiWithSession(path, body) {
   if (!conn.sessionId) {
-    if (!conn.host || (!conn.password && !serverConfig.mock && !serverConfig.hasEnvPassword)) {
+    if (!conn.host || (!conn.password && !serverConfig.mock && !serverConfig.hasEnvPassword && !serverConfig.passwordless)) {
       const e = new Error('Connexion IBM i requise.');
       e.code = 'NO_CREDENTIALS';
       throw e;
@@ -1778,6 +1850,15 @@ async function apiWithSession(path, body) {
 
 function updateConnPill() {
   const pill = document.getElementById('connPill');
+  if (IN_VSCODE) {
+    // La connexion appartient à Code for IBM i : on affiche son état
+    pill.classList.toggle('on', !!serverConfig.connected);
+    document.getElementById('connPillText').innerHTML = serverConfig.connected
+      ? `${esc(serverConfig.user)}@${esc(serverConfig.host)} <span class="mock">· Code for IBM i</span>`
+      : 'Code for IBM i non connecté';
+    document.getElementById('btnLogout').style.display = 'none';
+    return;
+  }
   const on = !!conn.sessionId;
   pill.classList.toggle('on', on);
   document.getElementById('connPillText').innerHTML =
@@ -1802,7 +1883,14 @@ function openConnModal() {
   f('fSecure').checked = conn.sessionId ? conn.secure : (prefs.secure != null ? !!prefs.secure : !!serverConfig.secure);
   f('fForce').checked = false;
   f('fPassword').value = '';
-  f('mockBanner').classList.toggle('show', !!serverConfig.mock);
+  f('mockBanner').classList.toggle('show', !!serverConfig.mock && !IN_VSCODE);
+  for (const id of ['rowCreds', 'rowPassword', 'lblSecure']) f(id).style.display = IN_VSCODE ? 'none' : '';
+  f('connTitle').textContent = IN_VSCODE ? 'Scanner des bibliothèques' : 'Connexion IBM i';
+  f('connModalSub').textContent = IN_VSCODE
+    ? (serverConfig.connected
+      ? `Système connecté dans Code for IBM i : ${serverConfig.user}@${serverConfig.host}. Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.`
+      : 'Aucun système connecté : connectez-vous d\'abord à un IBM i dans Code for IBM i.')
+    : 'Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.';
   f('fPasswordHelp').textContent = conn.sessionId
     ? 'Déjà connecté : laissez vide pour réutiliser la session en cours.'
     : (serverConfig.mock ? 'Mode simulé : n\'importe quel mot de passe (« bad » simule un refus).'
@@ -1810,7 +1898,7 @@ function openConnModal() {
   setConnError('');
   setConnStatus('');
   connModal.classList.add('show');
-  setTimeout(() => (f('fHost').value ? (f('fUser').value ? f('fPassword') : f('fUser')) : f('fHost')).focus(), 30);
+  setTimeout(() => (IN_VSCODE ? f('fLibraries') : (f('fHost').value ? (f('fUser').value ? f('fPassword') : f('fUser')) : f('fHost'))).focus(), 30);
 }
 
 function closeConnModal() {
@@ -1832,21 +1920,26 @@ const ERROR_HINTS = {
   HOST_UNREACHABLE: 'Vérifiez l\'adresse, le VPN et que les serveurs hôtes sont démarrés (STRHOSTSVR *ALL, ports 8470-8476 / 9470-9476 en TLS).',
   JAVA_MISSING: 'Installez un JDK 11+ puis, dans le dossier du projet : export JAVA_HOME=$(/usr/libexec/java_home) && npm install',
   SERVER_DOWN: 'Lancez « npm start » dans le dossier du projet.',
-  BAD_REQUEST: 'Les noms IBM i comportent 10 caractères maximum : lettres, chiffres, @ # $ _.'
+  BAD_REQUEST: 'Les noms IBM i comportent 10 caractères maximum : lettres, chiffres, @ # $ _.',
+  NOT_CONNECTED: 'Ouvrez la vue IBM i (barre latérale) et connectez-vous à un système, puis relancez le scan.'
 };
 
 document.getElementById('connForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = (id) => document.getElementById(id);
-  const host = f('fHost').value.trim();
-  const user = f('fUser').value.trim().toUpperCase();
-  const password = f('fPassword').value;
-  const secure = f('fSecure').checked;
+  const host = IN_VSCODE ? (serverConfig.host || '') : f('fHost').value.trim();
+  const user = IN_VSCODE ? (serverConfig.user || '') : f('fUser').value.trim().toUpperCase();
+  const password = IN_VSCODE ? '' : f('fPassword').value;
+  const secure = IN_VSCODE ? false : f('fSecure').checked;
   const libraries = parseNames(f('fLibraries').value);
   const forceRefresh = f('fForce').checked;
 
+  if (IN_VSCODE && !serverConfig.connected) {
+    setConnError('Aucun système connecté dans Code for IBM i.', ERROR_HINTS.NOT_CONNECTED);
+    return;
+  }
   if (!host || !user || !libraries.length) {
-    setConnError('Renseignez l\'hôte, le profil et au moins une bibliothèque.');
+    setConnError(IN_VSCODE ? 'Indiquez au moins une bibliothèque.' : 'Renseignez l\'hôte, le profil et au moins une bibliothèque.');
     return;
   }
   const bad = libraries.filter(l => !/^[A-Z@#$][A-Z0-9@#$_]{0,9}$/.test(l));
@@ -1867,7 +1960,7 @@ document.getElementById('connForm').addEventListener('submit', async (ev) => {
       if (conn.sessionId) api('/api/logout', { sessionId: conn.sessionId }).catch(() => {});
       Object.assign(conn, { sessionId: null, host, user, secure, password });
       fieldsCache.clear();
-      tick(`Connexion à ${host}…`);
+      if (!IN_VSCODE) tick(`Connexion à ${host}…`);
       await openSession();
     }
     savePrefs({ host, user, libraries, secure });
@@ -1960,11 +2053,18 @@ document.getElementById('jsonFileInput').addEventListener('change', (e) => {
 document.getElementById('btnExport').addEventListener('click', () => {
   if (!dataset) return;
   const { source, cached, ...data } = dataset; // eslint-disable-line no-unused-vars
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const stamp = (dataset.scannedAt || new Date().toISOString()).slice(0, 10);
+  const filename = `ibmi-refs_${(dataset.host || 'export').replace(/[^\w.-]/g, '_')}_${dataset.libraries.join('-')}_${stamp}.json`;
+  const content = JSON.stringify(data, null, 1);
+  if (IN_VSCODE) {
+    // Les webviews ne téléchargent pas de fichiers : l'extension ouvre « Enregistrer sous »
+    api('/api/saveFile', { filename, content }).catch(err => alert('Export impossible : ' + err.message));
+    return;
+  }
+  const blob = new Blob([content], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  const stamp = (dataset.scannedAt || new Date().toISOString()).slice(0, 10);
-  a.download = `ibmi-refs_${(dataset.host || 'export').replace(/[^\w.-]/g, '_')}_${dataset.libraries.join('-')}_${stamp}.json`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -2044,6 +2144,27 @@ document.addEventListener('keydown', (ev) => {
    Initialisation
    ================================================================== */
 
+/** Événements envoyés par l'extension VS Code. */
+function handleHostEvent(m) {
+  if (m.name === 'config') {
+    const wasConnected = !!serverConfig.connected;
+    const prevTarget = `${serverConfig.user}@${serverConfig.host}`;
+    serverConfig = { ...serverConfig, ...m.config };
+    if (!serverConfig.connected || prevTarget !== `${serverConfig.user}@${serverConfig.host}`) {
+      conn.sessionId = null;
+      fieldsCache.clear();
+    }
+    updateConnPill();
+    if (wasConnected !== !!serverConfig.connected && state.drawer.open) renderDrawer();
+    if (connModal.classList.contains('show')) openConnModal();
+  } else if (m.name === 'scanLibraries' && Array.isArray(m.libraries)) {
+    // Commande « Explorer les références » lancée depuis la vue Code for IBM i
+    openConnModal();
+    document.getElementById('fLibraries').value = m.libraries.join(', ');
+    document.getElementById('connForm').requestSubmit();
+  }
+}
+
 (async function init() {
   const prefs = loadPrefs();
   if (Array.isArray(prefs.hidden)) {
@@ -2063,9 +2184,13 @@ document.addEventListener('keydown', (ev) => {
   } catch (_) {
     serverConfig = { mock: false, offline: true };
   }
+  if (IN_VSCODE) {
+    document.getElementById('btnConnect').textContent = 'Scanner';
+    vscodeApi.postMessage({ type: 'ready' });
+  }
   updateConnPill();
   render();
-  if (!dataset && !serverConfig.offline) openConnModal();
+  if (!dataset && !serverConfig.offline && !(IN_VSCODE && serverConfig.pendingScan)) openConnModal();
 })();
 </script>
 </body>

@@ -1,0 +1,8 @@
+{
+  "name": "@ibmi-explorer/core",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Logique commune : scan DSPPGMREF / OBJECT_STATISTICS / DSPDBR, structure DSPFFD / DSPFD, jeu de données simulé",
+  "main": "index.js",
+  "license": "UNLICENSED"
+}

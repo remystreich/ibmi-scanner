@@ -1,0 +1,74 @@
+{
+  "name": "ibmi-reference-explorer",
+  "displayName": "IBM i Reference Explorer",
+  "description": "Arbres Programmes ↔ Fichiers (DSPPGMREF), métadonnées DSPOBJD, champs et clés DSPFFD / DSPFD, relations PF ↔ LF, sur la connexion Code for IBM i.",
+  "version": "0.1.0",
+  "publisher": "remystreich",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "IBM i",
+    "AS400",
+    "DSPPGMREF",
+    "RPG",
+    "documentation"
+  ],
+  "extensionDependencies": [
+    "halcyontechltd.code-for-ibmi"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "ibmiExplorer.open",
+        "title": "Ouvrir l'explorateur de références",
+        "category": "IBM i Reference Explorer",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "ibmiExplorer.scanLibrary",
+        "title": "Explorer les références (DSPPGMREF)",
+        "category": "IBM i Reference Explorer",
+        "icon": "$(type-hierarchy)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "ibmiExplorer.scanLibrary",
+          "when": "false"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "ibmiExplorer.scanLibrary",
+          "when": "(view == objectBrowser || view == libraryListView) && viewItem =~ /library/",
+          "group": "zz_ibmiExplorer@1"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node build.js",
+    "package": "node build.js && mkdir -p ../dist && vsce package --no-dependencies --skip-license --out ../dist/"
+  },
+  "dependencies": {
+    "@ibmi-explorer/core": "*"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/remystreich/ibmi-scanner.git"
+  }
+}

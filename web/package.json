@@ -1,0 +1,16 @@
+{
+  "name": "@ibmi-explorer/web",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Application web locale (Express + JDBC node-jt400) sur 127.0.0.1",
+  "main": "server.js",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "dependencies": {
+    "@ibmi-explorer/core": "*",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "node-jt400": "^8.0.0"
+  }
+}

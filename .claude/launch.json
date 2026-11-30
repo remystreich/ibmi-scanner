@@ -4,8 +4,20 @@
     {
       "name": "ibmi-explorer-mock",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "IBMI_MOCK=1 PORT=3999 node server.js"],
+      "runtimeArgs": [
+        "-c",
+        "IBMI_MOCK=1 PORT=3999 node web/server.js"
+      ],
       "port": 3999
+    },
+    {
+      "name": "vscode-harness",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "node vscode/build.js && PORT=3998 node vscode/test/harness.js"
+      ],
+      "port": 3998
     }
   ]
 }

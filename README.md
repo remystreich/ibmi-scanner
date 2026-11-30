@@ -4,7 +4,33 @@ Documentation interactive d'une base de code IBM i : arbres Programmes ↔ Fichi
 métadonnées des objets (DSPOBJD), structure et clés des fichiers (DSPFFD / DSPFD), relations PF ↔ LF (DSPDBR).
 La spécification complète est dans `claude.md`.
 
-## Installation
+Deux formes, même logique (`core/`) et même interface (`ui/index.html`) :
+
+| | Extension VS Code | Application web locale |
+|---|---|---|
+| Connexion | Celle de **Code for IBM i** (aucun mot de passe saisi) | JDBC (node-jt400), formulaire de connexion |
+| Prérequis | VS Code + Code for IBM i | Node.js 26 + JDK 11+ |
+| Ouvrir le source d'un objet | Oui, dans l'éditeur | Non |
+
+## Extension VS Code
+
+Installation depuis le fichier `.vsix` : dans VS Code, **Extensions** → menu `…` → **Install from VSIX…**,
+puis choisissez `dist/ibmi-reference-explorer-<version>.vsix`.
+
+Utilisation : connectez-vous à un système avec Code for IBM i, puis
+* palette de commandes → **IBM i Reference Explorer : Ouvrir l'explorateur de références** ;
+* ou clic droit sur une bibliothèque (navigateur d'objets, liste de bibliothèques) → **Explorer les références (DSPPGMREF)**.
+
+Développement :
+
+```bash
+npm install                 # à la racine : installe core, web et vscode
+npm test                    # tests de l'extension (faux VS Code + faux Code for IBM i, données simulées)
+npm run vscode:harness      # panneau de l'extension dans un navigateur : http://127.0.0.1:3998
+npm run vscode:package      # construit dist/ibmi-reference-explorer-<version>.vsix
+```
+
+## Application web locale
 
 Prérequis : Node.js 26 (voir `.node-version`, utilisé automatiquement par fnm) et un JDK 11+.
 
@@ -13,8 +39,6 @@ export JAVA_HOME=$(/usr/libexec/java_home)   # macOS ; nécessaire pour compiler
 npm install
 cp .env.example .env                          # optionnel : valeurs par défaut du formulaire
 ```
-
-## Lancement
 
 ```bash
 npm start        # http://127.0.0.1:3000, connexion à un vrai IBM i
@@ -26,5 +50,6 @@ En mode simulé, le mot de passe `bad` simule un refus de connexion et un hôte 
 
 ## Données
 
-* Les scans sont mis en cache dans `cache/` (sans identifiants). Cochez « Forcer le rafraîchissement » pour relancer.
+* Les scans sont mis en cache (dossier `cache/` pour l'application web, stockage de l'extension dans VS Code),
+  sans identifiants. Cochez « Forcer le rafraîchissement » pour relancer.
 * « Exporter » enregistre le scan courant en JSON, réimportable hors-ligne avec « Importer un JSON ».

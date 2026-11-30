@@ -2,11 +2,11 @@
 
 /**
  * Description d'un fichier : champs (DSPFFD, repli SYSCOLUMNS2) et clés (DSPFD *ACCPTH).
- * Les commandes passent par QTEMP sur la connexion dédiée de la session.
+ * Les commandes passent par QTEMP sur la connexion de la session.
  */
 
 const { isIbmiName } = require('./validate');
-const { firstLine, errorText } = require('./ibmiClient');
+const { firstLine, errorText } = require('./connection');
 
 const DB_ATTRS = new Set(['PF', 'LF', 'PF-DTA', 'LF-DTA', 'TABLE', 'VIEW', 'INDEX']);
 

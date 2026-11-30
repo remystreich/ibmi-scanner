@@ -1,10 +1,13 @@
-# Spécifications Techniques — IBM i Reference Explorer (Node.js + JDBC)
+# Spécifications Techniques — IBM i Reference Explorer (application web + extension VS Code)
 
 ## 1. Objectif du projet
 
-Outil **généraliste** de documentation d'une base de code IBM i : une **application web locale** connectée à une partition IBM i via **Node.js et JDBC (`node-jt400`)**, issue de la démo statique `schema_refpgm_goldenprod.html`.
+Outil **généraliste** de documentation d'une base de code IBM i, issu de la démo statique `schema_refpgm_goldenprod.html`, livré sous deux formes qui partagent la même logique (`core/`) et la même interface (`ui/index.html`) :
 
-L'application doit permettre de :
+* une **application web locale** connectée à une partition IBM i via **Node.js et JDBC (`node-jt400`)** ;
+* une **extension VS Code** qui réutilise la connexion de **Code for IBM i** (voir § 7) : ni mot de passe, ni Java, ni serveur.
+
+L'outil doit permettre de :
 1. Se connecter à une partition IBM i (sans dépendance ODBC côté OS).
 2. Saisir une **liste de bibliothèques** à analyser, dans l'ordre de priorité (comme une `*LIBL`).
 3. Exécuter `DSPPGMREF` sur ces bibliothèques vers un `OUTFILE` dans `QTEMP`, puis l'interroger en SQL pour générer les arbres interactifs (Programmes → Fichiers et Fichiers → Programmes).
@@ -19,30 +22,40 @@ L'application ne doit contenir **aucune règle propre à une application cliente
 
 ## 2. Stack technique et prérequis
 
-* **Runtime :** Node.js 26 LTS (`.node-version`) ; `node-jt400` 8.x, dont le module natif `java` est autorisé dans `allowScripts` du `package.json` (npm 11)
+* **Dépôt :** espaces de travail npm (`core`, `web`, `vscode`) ; `npm install` à la racine installe tout.
+* **Runtime (application web) :** Node.js 26 LTS (`.node-version`) ; `node-jt400` 8.x, dont le module natif `java` est autorisé dans `allowScripts` du `package.json` racine (npm 11). `core/` reste compatible avec le Node embarqué de VS Code.
 * **Java :** JDK 11+ avec `JAVA_HOME` défini **au moment du `npm install`** (le module natif `java` a besoin de `jni.h`). Sur macOS : `export JAVA_HOME=$(/usr/libexec/java_home)`.
 * **Backend :** Express.js
 * **Connecteur IBM i :** `node-jt400` (embarque `jt400.jar`)
 * **Frontend :** HTML5 / CSS3 / Vanilla JS + SVG, sans framework
 * **Sécurité locale :** serveur écoutant uniquement sur `127.0.0.1:3000`
-* **Mode simulé :** `npm run mock` (`IBMI_MOCK=1`) remplace la connexion par un jeu de données fictif (`services/mockClient.js`) pour développer sans IBM i.
+* **Mode simulé :** `npm run mock` (`IBMI_MOCK=1`) remplace la connexion par un jeu de données fictif (`core/mockClient.js`) pour développer sans IBM i. `npm run vscode:harness` affiche le panneau de l'extension dans un navigateur avec un faux Code for IBM i branché sur ce même jeu de données ; `npm test` teste l'extension de la même façon.
 
 ### Structure du projet
 
 ```text
 ibmi_analyser/
-├── package.json
+├── package.json               # Racine des espaces de travail, scripts start / mock / test / vscode:*
 ├── .env.example
-├── server.js                  # Point d'entrée Express + routes API
-├── services/
-│   ├── validate.js            # Validation des noms IBM i / hôte
-│   ├── ibmiClient.js          # Connexion JDBC dédiée, sessions, QCMDEXC, erreurs
-│   ├── mockClient.js          # Client simulé (IBMI_MOCK=1)
-│   ├── scanner.js             # DSPPGMREF + OBJECT_STATISTICS + BOUND_SRVPGM_INFO + DSPDBR + cache
-│   └── inspector.js           # DSPFFD + DSPFD *ACCPTH (+ repli SYSCOLUMNS2)
-├── cache/                     # Derniers scans (ignoré par git)
-└── public/
-    └── index.html
+├── core/                      # Logique commune (aucune dépendance)
+│   ├── validate.js            # Validation des noms IBM i / hôte, AppError
+│   ├── connection.js          # IbmiConnection (query, QCMDEXC), file d'attente, traduction des erreurs
+│   ├── cache.js               # Cache disque des scans
+│   ├── scanner.js             # DSPPGMREF + OBJECT_STATISTICS + BOUND_SRVPGM_INFO + DSPDBR
+│   ├── inspector.js           # DSPFFD + DSPFD *ACCPTH (+ repli SYSCOLUMNS2)
+│   ├── sources.js             # Membre source d'un objet (type via SYSPARTITIONSTAT)
+│   └── mockClient.js          # Jeu de données simulé
+├── ui/
+│   └── index.html             # Interface commune (navigateur ou panneau VS Code)
+├── web/
+│   ├── server.js              # Express + routes API (127.0.0.1)
+│   └── ibmiClient.js          # Connexion JDBC dédiée (node-jt400), sessions
+├── vscode/
+│   ├── src/extension.js       # Extension : adaptateur Code for IBM i, panneau, commandes
+│   ├── build.js               # esbuild → dist/extension.js + copie de ui/ dans media/
+│   └── test/                  # Faux VS Code / Code for IBM i, tests, banc d'essai
+├── cache/                     # Derniers scans de l'application web (ignoré par git)
+└── dist/                      # .vsix produit par npm run vscode:package (ignoré par git)
 ```
 
 ---
@@ -171,7 +184,7 @@ Toutes les erreurs : `{ "error": "<message lisible>", "code": "<CODE>" }` avec c
 
 ---
 
-## 5. Frontend (`public/index.html`)
+## 5. Frontend (`ui/index.html`)
 
 Reprise du design et du rendu SVG de la démo, **généralisée** :
 
@@ -214,3 +227,16 @@ Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête
 6. Une bibliothèque vide ou inexistante produit un avertissement, pas un échec du scan.
 7. Les accents (CCSID 297/1147/65535) s'affichent sans corruption.
 8. Aucune règle propre à un jeu de données n'est présente dans le code.
+
+---
+
+## 7. Extension VS Code (`vscode/`)
+
+* **Dépendance :** `halcyontechltd.code-for-ibmi` (`extensionDependencies`). L'extension lit `exports.instance.getConnection()` et s'abonne aux événements `connected` / `disconnected`.
+* **Exécution :** toutes les instructions passent par `connection.runSQL([sql], { bindings })`, c'est-à-dire le job SQL de Code for IBM i. Les commandes CL utilisent `CALL QSYS2.QCMDEXC('…')` **dans ce même job** : `DSPPGMREF` vers `QTEMP` puis la lecture SQL voient le même `QTEMP`. Les instructions sont passées en tableau pour que `runSQL` ne les découpe pas sur `;`. Une file d'attente sérialise les opérations (scan, structure).
+* **Interface :** `ui/index.html` copié dans `media/` et chargé dans un panneau webview avec une CSP à nonce (aucun gestionnaire `onclick` inline). La page détecte `acquireVsCodeApi` et remplace `fetch('/api/…')` par des messages `{ type: 'request', id, path, body }` ; l'extension répond `{ type: 'response', id, ok, data | error, code }` avec **le même contrat que l'API REST** (§ 4). Routes propres à l'extension : `/api/openSource`, `/api/saveFile` (boîte « Enregistrer sous », les webviews ne téléchargent pas), `/api/prefs` (préférences dans l'état global, jamais de mot de passe).
+* **Événements extension → page :** `config` (connexion ou déconnexion Code for IBM i), `scanLibraries` (menu contextuel).
+* **Commandes :** « Ouvrir l'explorateur de références » (palette) ; « Explorer les références (DSPPGMREF) » au clic droit sur une ou plusieurs bibliothèques du navigateur d'objets ou de la liste de bibliothèques.
+* **Ouvrir le source :** bouton du bloc Source du tiroir ; le type du membre est lu dans `QSYS2.SYSPARTITIONSTAT` (repli : attribut de l'objet), puis `code-for-ibmi.openEditable` sur `LIB/FICHIER/MEMBRE.TYPE`.
+* **Cache :** stockage global de l'extension (`globalStorageUri/cache`), même format que l'application web.
+* **Construction :** `npm run vscode:build` (esbuild), `npm run vscode:package` → `dist/ibmi-reference-explorer-<version>.vsix`.

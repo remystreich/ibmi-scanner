@@ -1,0 +1,6 @@
+src/**
+build.js
+node_modules/**
+**/*.map
+test/**
+.gitignore

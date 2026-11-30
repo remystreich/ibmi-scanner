@@ -2,16 +2,11 @@
 
 /**
  * Scan complet : DSPPGMREF (QTEMP/REFPGM) + OBJECT_STATISTICS + BOUND_SRVPGM_INFO + DSPDBR.
- * Toutes les étapes s'exécutent sur la connexion dédiée de la session (même QTEMP).
+ * Toutes les étapes s'exécutent sur une même connexion (même job, même QTEMP).
  */
 
-const fs = require('fs');
-const path = require('path');
-const { firstLine, errorText, MOCK } = require('./ibmiClient');
-
-const CACHE_DIR = path.join(__dirname, '..', 'cache');
-// v3 : les caches du mode simulé sont séparés de ceux du mode réel (anciens caches ignorés)
-const CACHE_VERSION = 3;
+const { firstLine, errorText } = require('./connection');
+const { CACHE_VERSION } = require('./cache');
 
 const KNOWN_MSG = {
   CPF3033: 'aucun programme trouvé',
@@ -76,32 +71,6 @@ function num(v) {
   if (v == null || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
-}
-
-function cacheKey(host, libraries) {
-  return `${MOCK ? 'MOCK_' : ''}${host}_${libraries.join('_')}`.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200);
-}
-
-function cachePath(host, libraries) {
-  return path.join(CACHE_DIR, cacheKey(host, libraries) + '.json');
-}
-
-function readCache(host, libraries) {
-  const file = cachePath(host, libraries);
-  if (!fs.existsSync(file)) return null;
-  try {
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (data.cacheVersion !== CACHE_VERSION) return null;
-    if (!!data.mock !== MOCK) return null; // jamais de données fictives en mode réel (et inversement)
-    return data;
-  } catch (_) {
-    return null;
-  }
-}
-
-function writeCache(host, libraries, data) {
-  fs.mkdirSync(CACHE_DIR, { recursive: true });
-  fs.writeFileSync(cachePath(host, libraries), JSON.stringify(data), 'utf8');
 }
 
 function describeFailure(lib, step, res) {
@@ -258,16 +227,21 @@ async function readDbRelations(conn, libraries) {
 
 /**
  * Scan complet.
- * @param {object} session  session ibmiClient
- * @param {Function} runExclusive
+ * @param {object} opts
+ * @param {Function} opts.run       run(fn) exécute fn(conn) en exclusivité sur la connexion
+ * @param {string}   opts.host      nom de l'hôte (clé de cache, affichage)
+ * @param {string[]} opts.libraries bibliothèques validées, dans l'ordre de priorité
+ * @param {boolean}  [opts.forceRefresh]
+ * @param {boolean}  [opts.mock]    données simulées (jamais mélangées au cache réel)
+ * @param {object}   [opts.cache]   cache créé par createFileCache (facultatif)
  */
-async function scan(session, runExclusive, libraries, { forceRefresh = false } = {}) {
-  if (!forceRefresh) {
-    const cached = readCache(session.host, libraries);
+async function scan({ run, host, libraries, forceRefresh = false, mock = false, cache = null }) {
+  if (!forceRefresh && cache) {
+    const cached = cache.read(host, libraries, mock);
     if (cached) return { ...cached, cached: true };
   }
 
-  const result = await runExclusive(session, async (conn) => {
+  const result = await run(async (conn) => {
     const warnings = [];
     const rawRows = await readProgramReferences(conn, libraries, warnings);
     const pgmref = dedupePrograms(rawRows, libraries);
@@ -279,9 +253,9 @@ async function scan(session, runExclusive, libraries, { forceRefresh = false } =
 
   const data = {
     cacheVersion: CACHE_VERSION,
-    mock: MOCK,
+    mock: !!mock,
     scannedAt: new Date().toISOString(),
-    host: session.host,
+    host,
     libraries,
     warnings: result.warnings,
     stats: {
@@ -296,8 +270,8 @@ async function scan(session, runExclusive, libraries, { forceRefresh = false } =
     dbr: result.dbr,
     objectsMeta: result.objectsMeta
   };
-  writeCache(session.host, libraries, data);
+  if (cache) cache.write(host, libraries, mock, data);
   return { ...data, cached: false };
 }
 
-module.exports = { scan, cacheKey, dedupePrograms };
+module.exports = { scan, dedupePrograms };

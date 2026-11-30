@@ -1,20 +1,20 @@
 {
-  "name": "ibmi-ref-explorer",
-  "version": "0.1.0",
+  "name": "ibmi-reference-explorer-workspace",
+  "version": "0.2.0",
   "private": true,
-  "description": "Explorateur local des références programmes / fichiers IBM i (DSPPGMREF, DSPOBJD, DSPFFD)",
-  "main": "server.js",
+  "description": "Documentation interactive d'une base de code IBM i (DSPPGMREF, DSPOBJD, DSPFFD) : application web locale et extension VS Code",
+  "workspaces": [
+    "core",
+    "web",
+    "vscode"
+  ],
   "scripts": {
-    "start": "node server.js",
-    "mock": "IBMI_MOCK=1 node server.js"
-  },
-  "engines": {
-    "node": ">=26.0.0"
-  },
-  "dependencies": {
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "node-jt400": "^8.0.0"
+    "start": "node web/server.js",
+    "mock": "IBMI_MOCK=1 node web/server.js",
+    "test": "npm run vscode:build && node --test vscode/test/",
+    "vscode:build": "npm --workspace vscode run build",
+    "vscode:package": "npm --workspace vscode run package",
+    "vscode:harness": "npm run vscode:build && node vscode/test/harness.js"
   },
   "allowScripts": {
     "java": true

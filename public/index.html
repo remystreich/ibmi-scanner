@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IBM i Reference Explorer</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --drawer-w: 480px;
+
+    --c-cl-bg: #eef2ff;      --c-cl-bd: #4f46e5;      --c-cl-tx: #312e81;
+    --c-rpg-bg: #eff6ff;     --c-rpg-bd: #2563eb;     --c-rpg-tx: #1e3a8a;
+    --c-pf-bg: #f0fdf4;      --c-pf-bd: #16a34a;      --c-pf-tx: #14532d;
+    --c-lf-bg: #ecfeff;      --c-lf-bd: #0891b2;      --c-lf-tx: #164e63;
+    --c-dspf-bg: #fff7ed;    --c-dspf-bd: #ea580c;    --c-dspf-tx: #7c2d12;
+    --c-prtf-bg: #faf5ff;    --c-prtf-bd: #9333ea;    --c-prtf-tx: #581c87;
+    --c-dta-bg: #fefce8;     --c-dta-bd: #ca8a04;     --c-dta-tx: #713f12;
+    --c-sys-bg: #f8fafc;     --c-sys-bd: #64748b;     --c-sys-tx: #334155;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  body.drawer-open main,
+  body.drawer-open .notice,
+  body.drawer-open .active-filter-banner { margin-right: var(--drawer-w); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+  header {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 14px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.18);
+  }
+  header h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+  header .sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: #334155; border-color: #64748b; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #1d4ed8; }
+  .btn.light { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .btn.light:hover { background: #e2e8f0; }
+
+  .conn-pill {
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .conn-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; }
+  .conn-pill.on { color: #bbf7d0; border-color: #166534; }
+  .conn-pill.on .dot { background: #22c55e; }
+  .conn-pill .mock { color: #fcd34d; font-weight: 700; }
+
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .toolbar select, .toolbar input[type=text], .toolbar input[type=number] {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: #fff;
+  }
+  .search-box { display: flex; align-items: center; gap: 6px; }
+  .search-box input { width: 220px; }
+  .toolbar input:focus, .toolbar select:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+
+  .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .segmented button {
+    border: none;
+    background: #fff;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+    font-family: inherit;
+  }
+  .segmented button:last-child { border-right: none; }
+  .segmented button.active { background: #0f172a; color: #fff; font-weight: 600; }
+
+  .toggles { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted); }
+  .toggles label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+  .toggles input[type=number] { width: 52px; padding: 3px 5px; }
+  #hiddenList { width: 200px; }
+
+  .legend-bar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .legend-title { font-weight: 700; color: var(--muted); margin-right: 4px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1.5px solid;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.15s;
+  }
+  .chip.off { opacity: 0.35; text-decoration: line-through; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip .count { font-weight: 400; opacity: 0.8; }
+
+  .chip-CL   { background: var(--c-cl-bg);   border-color: var(--c-cl-bd);   color: var(--c-cl-tx); }
+  .chip-CL .dot   { background: var(--c-cl-bd); }
+  .chip-RPG  { background: var(--c-rpg-bg);  border-color: var(--c-rpg-bd);  color: var(--c-rpg-tx); }
+  .chip-RPG .dot  { background: var(--c-rpg-bd); }
+  .chip-PF   { background: var(--c-pf-bg);   border-color: var(--c-pf-bd);   color: var(--c-pf-tx); }
+  .chip-PF .dot   { background: var(--c-pf-bd); }
+  .chip-LF   { background: var(--c-lf-bg);   border-color: var(--c-lf-bd);   color: var(--c-lf-tx); }
+  .chip-LF .dot   { background: var(--c-lf-bd); }
+  .chip-DSPF { background: var(--c-dspf-bg); border-color: var(--c-dspf-bd); color: var(--c-dspf-tx); }
+  .chip-DSPF .dot { background: var(--c-dspf-bd); }
+  .chip-PRTF { background: var(--c-prtf-bg); border-color: var(--c-prtf-bd); color: var(--c-prtf-tx); }
+  .chip-PRTF .dot { background: var(--c-prtf-bd); }
+  .chip-DTAARA { background: var(--c-dta-bg); border-color: var(--c-dta-bd); color: var(--c-dta-tx); }
+  .chip-DTAARA .dot { background: var(--c-dta-bd); }
+  .chip-SYS  { background: var(--c-sys-bg);  border-color: var(--c-sys-bd);  color: var(--c-sys-tx); }
+  .chip-SYS .dot  { background: var(--c-sys-bd); }
+
+  .usage-legend { margin-left: auto; color: var(--muted); font-size: 11.5px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .usage-legend span b { color: var(--text); }
+
+  .notice {
+    margin: 12px 22px 0;
+    padding: 9px 14px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: #78350f;
+  }
+  .notice summary { cursor: pointer; font-weight: 600; }
+  .notice ul { margin: 6px 0 0; padding-left: 18px; }
+  .notice li { margin: 2px 0; }
+
+  main { padding: 16px 22px 48px; transition: margin-right 0.15s; }
+
+  .domain-section { margin-bottom: 26px; }
+  .domain-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #cbd5e1;
+  }
+  .domain-header h2 { margin: 0; font-size: 15px; color: #0f172a; }
+  .domain-header .hint { font-size: 12px; color: var(--muted); }
+  .domain-count {
+    font-size: 12px;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .trees-grid { display: flex; flex-direction: column; gap: 14px; }
+
+  .tree-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+    overflow: hidden;
+  }
+  .tree-card.highlight-card { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.18); }
+  .tree-card-head {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tree-card.collapsed .tree-card-head { border-bottom: none; }
+  .tree-card-head:hover { background: #f1f5f9; }
+  .tree-card-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; min-width: 0; }
+  .tree-card-title .card-name { font-family: ui-monospace, monospace; font-size: 14px; }
+  .tree-card-title .card-name:hover { text-decoration: underline; color: #1d4ed8; }
+  .tree-card-desc { font-weight: 400; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-card-meta { font-size: 11.5px; color: #64748b; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tree-canvas-wrap { overflow-x: auto; padding: 10px 14px 12px; min-height: 40px; }
+  .tree-card.collapsed .tree-canvas-wrap { display: none; }
+
+  .type-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 11px;
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+  }
+
+  svg.tree-svg { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .node-group { cursor: pointer; }
+  .node-group:hover .node-rect { filter: brightness(0.95); stroke-width: 2.3; }
+  .node-group.selected .node-rect { stroke-width: 3; filter: drop-shadow(0 0 4px rgba(37,99,235,0.45)); }
+  .node-group.dimmed { opacity: 0.28; }
+  .edge-path.dimmed { opacity: 0.18; }
+  .edge-label.dimmed { opacity: 0.18; }
+
+  #tooltip {
+    position: fixed;
+    display: none;
+    z-index: 300;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 10px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    max-width: 360px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    pointer-events: none;
+    line-height: 1.45;
+  }
+  #tooltip .tt-name { font-weight: 700; font-size: 13px; color: #fff; font-family: monospace; }
+  #tooltip .tt-type { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; margin-left: 6px; font-weight: 700; }
+  #tooltip .tt-row { margin-top: 4px; color: #cbd5e1; }
+  #tooltip .tt-row b { color: #f8fafc; }
+
+  .active-filter-banner {
+    display: none;
+    margin: 12px 22px 0;
+    padding: 8px 14px;
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1e3a8a;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .active-filter-banner.show { display: flex; }
+
+  .empty-state { text-align: center; padding: 60px 40px; color: var(--muted); font-size: 14px; }
+  .empty-state .btn { margin-top: 14px; }
+
+  /* ---------- Tiroir d'inspection ---------- */
+  #drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--drawer-w);
+    background: #fff;
+    border-left: 1px solid var(--border);
+    box-shadow: -6px 0 24px rgba(15,23,42,0.12);
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+  }
+  body.drawer-open #drawer { display: flex; }
+  #drawerResize {
+    position: absolute;
+    left: -4px;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+    z-index: 2;
+  }
+  #drawerResize:hover, #drawerResize.dragging { background: rgba(37,99,235,0.18); }
+  .drawer-head { padding: 14px 16px 10px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+  .drawer-title-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .drawer-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .drawer-title h3 { margin: 0; font-size: 17px; font-family: ui-monospace, monospace; }
+  .drawer-close { background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b; padding: 0 4px; }
+  .drawer-close:hover { color: #0f172a; }
+  .drawer-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .drawer-text { font-size: 13px; margin-top: 6px; }
+  .drawer-also { font-size: 11.5px; color: #92400e; margin-top: 4px; }
+  .drawer-tabs { display: flex; border-bottom: 1px solid #e2e8f0; padding: 0 12px; background: #f8fafc; }
+  .drawer-tabs button {
+    border: none;
+    background: none;
+    padding: 9px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    font-family: inherit;
+  }
+  .drawer-tabs button.active { color: #1d4ed8; border-bottom-color: #2563eb; font-weight: 600; }
+  .drawer-tabs button:disabled { opacity: 0.4; cursor: default; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px 30px; font-size: 13px; }
+
+  .prop-grid { display: grid; grid-template-columns: 150px 1fr; gap: 5px 12px; }
+  .prop-grid dt { color: var(--muted); }
+  .prop-grid dd { margin: 0; font-weight: 500; word-break: break-word; }
+  .block { margin-top: 18px; }
+  .block h4 { margin: 0 0 7px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .block .src { font-family: ui-monospace, monospace; background: #f1f5f9; padding: 6px 9px; border-radius: 6px; display: inline-block; }
+  .link-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .obj-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px 2px 2px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .obj-link:hover { border-color: #2563eb; background: #eff6ff; }
+  .obj-link .mini { font-size: 9.5px; padding: 1px 4px; border-radius: 3px; color: #fff; font-weight: 700; }
+  .obj-link .usg { font-size: 10px; color: #64748b; }
+  .muted { color: var(--muted); }
+  .warn-line { color: #92400e; font-size: 12px; margin-top: 6px; }
+  .err-line { color: #b91c1c; font-size: 12.5px; margin-top: 6px; }
+
+  .fields-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .fields-toolbar input { flex: 1; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; font-family: inherit; }
+  .ap-summary { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  table.fields { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.fields th {
+    text-align: left;
+    position: sticky;
+    top: -14px;
+    background: #f8fafc;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 6px;
+    font-weight: 600;
+    color: #334155;
+  }
+  table.fields td { border-bottom: 1px solid #f1f5f9; padding: 4px 6px; vertical-align: top; }
+  table.fields td.n { text-align: right; color: #64748b; font-variant-numeric: tabular-nums; }
+  table.fields td.name { font-family: ui-monospace, monospace; font-weight: 600; }
+  table.fields td.type { font-family: ui-monospace, monospace; white-space: nowrap; }
+  table.fields tr.fmt-row td { background: #f1f5f9; font-weight: 700; font-family: ui-monospace, monospace; color: #334155; }
+  table.fields tr.is-key td.name { color: #b45309; }
+  .sqlname { display: block; font-weight: 400; color: #64748b; font-size: 11px; }
+  .field-text .head { display: block; color: #64748b; font-size: 11px; }
+
+  /* ---------- Modale de connexion ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.45);
+    z-index: 200;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 8vh;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 470px;
+    max-width: 94vw;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .modal-head { padding: 16px 20px 10px; }
+  .modal-head h2 { margin: 0; font-size: 17px; }
+  .modal-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+  .modal-body { padding: 6px 20px 8px; }
+  .form-row { margin-bottom: 11px; }
+  .form-row label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+  .form-row input[type=text], .form-row input[type=password], .form-row textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+  .form-row textarea { font-family: ui-monospace, monospace; resize: vertical; min-height: 54px; }
+  .form-row input:focus, .form-row textarea:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+  .form-row .help { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .check-row { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: #334155; margin: 4px 0 6px; }
+  .check-row label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .modal-foot {
+    padding: 12px 20px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .modal-status { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .modal-error {
+    display: none;
+    margin: 0 20px 10px;
+    padding: 9px 12px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    color: #991b1b;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .modal-error.show { display: block; }
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #cbd5e1;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media print {
+    header, .toolbar, .notice, .active-filter-banner { position: static; box-shadow: none; }
+    .tree-card { break-inside: avoid; }
+    #drawer, .modal-backdrop { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>IBM i Reference Explorer — Programmes &harr; Fichiers</h1>
+    <div class="sub" id="statsLine">Aucune donnée chargée</div>
+  </div>
+  <div class="header-actions">
+    <span class="conn-pill" id="connPill"><span class="dot"></span><span id="connPillText">Non connecté</span></span>
+    <button class="btn primary" id="btnConnect">Connexion IBM i</button>
+    <button class="btn" id="btnLogout" style="display:none" title="Fermer la connexion IBM i">Déconnexion</button>
+    <button class="btn" id="btnExpandAll" title="Déplier toutes les cartes">Tout déplier</button>
+    <button class="btn" id="btnCollapseAll" title="Replier toutes les cartes">Tout replier</button>
+    <label class="btn" title="Charger un scan exporté ou un tableau JSON de lignes DSPPGMREF (mode hors-ligne)">
+      Importer un JSON
+      <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none">
+    </label>
+    <button class="btn" id="btnExport" title="Enregistrer le scan courant (sans identifiants) pour un usage hors-ligne" disabled>Exporter</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="segmented" id="modeSwitch">
+    <button data-mode="pgm" class="active">Arbre Programmes &rarr; Fichiers</button>
+    <button data-mode="file">Arbre inversé Fichiers &rarr; Programmes</button>
+  </div>
+
+  <select id="libFilter" title="Restreindre aux objets d'une bibliothèque">
+    <option value="ALL">Toutes les bibliothèques</option>
+  </select>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Filtrer par nom ou texte…">
+    <button class="btn light" id="btnClearSearch">Effacer</button>
+  </div>
+
+  <div class="toggles">
+    <label title="Développe les appels de sous-programmes dans les arbres">
+      <input type="checkbox" id="chkExpandSub" checked> Déplier les sous-PGM
+    </label>
+    <label title="Affiche en feuille (▸) les programmes très appelés, au lieu de redessiner leur sous-arbre partout">
+      <input type="checkbox" id="chkCompact" checked> Compacter les utilitaires appelés par ≥
+      <input type="number" id="compactN" min="2" max="999" value="5"> PGM
+    </label>
+    <label title="Masque les références techniques *FILE, *ALL, *VARIABLE…">
+      <input type="checkbox" id="chkHideSys" checked> Masquer *FILE / *ALL / *VARIABLE
+    </label>
+    <label title="Noms d'objets à masquer partout, séparés par des virgules (mémorisé dans ce navigateur)">
+      Masquer : <input type="text" id="hiddenList" placeholder="ex: PGMLOG, MSGUTIL">
+    </label>
+  </div>
+</div>
+
+<div class="legend-bar" id="legendBar">
+  <span class="legend-title">Types (cliquer pour filtrer) :</span>
+  <span class="chip chip-CL" data-type="CL"><span class="dot"></span>CL <span class="count"></span></span>
+  <span class="chip chip-RPG" data-type="RPG"><span class="dot"></span>Programme (RPG, COBOL, C…) <span class="count"></span></span>
+  <span class="chip chip-PF" data-type="PF"><span class="dot"></span>PF / Table <span class="count"></span></span>
+  <span class="chip chip-LF" data-type="LF"><span class="dot"></span>LF / Vue / Index <span class="count"></span></span>
+  <span class="chip chip-DSPF" data-type="DSPF"><span class="dot"></span>DSPF (Écran) <span class="count"></span></span>
+  <span class="chip chip-PRTF" data-type="PRTF"><span class="dot"></span>PRTF (Impression) <span class="count"></span></span>
+  <span class="chip chip-DTAARA" data-type="DTAARA"><span class="dot"></span>DTAARA / DTAQ <span class="count"></span></span>
+  <span class="chip chip-SYS" data-type="SYS"><span class="dot"></span>Système / non résolu <span class="count"></span></span>
+
+  <div class="usage-legend">
+    <span><b>L</b> = Lecture (1)</span>
+    <span><b>E</b> = Écriture (2)</span>
+    <span><b>L/E</b> = Entrée/sortie (3)</span>
+    <span><b>MAJ</b> = Mise à jour (4)</span>
+    <span><b>MAJ+A</b> = MAJ/Ajout (6)</span>
+    <span><b>OVR</b> = Non spécifié / CL (8)</span>
+    <span><b>BND</b> = Lié (*SRVPGM)</span>
+  </div>
+</div>
+
+<details class="notice" id="warnNotice" style="display:none">
+  <summary id="warnSummary"></summary>
+  <ul id="warnList"></ul>
+</details>
+
+<div class="active-filter-banner" id="focusBanner">
+  <span id="focusText"></span>
+  <button class="btn primary" id="btnClearFocus">Réinitialiser la sélection</button>
+</div>
+
+<main id="app"></main>
+<div id="tooltip"></div>
+
+<!-- Tiroir d'inspection -->
+<aside id="drawer" aria-label="Inspection de l'objet">
+  <div id="drawerResize" title="Glisser pour redimensionner"></div>
+  <div class="drawer-head" id="drawerHead"></div>
+  <div class="drawer-tabs" id="drawerTabs">
+    <button data-tab="props" class="active">Propriétés</button>
+    <button data-tab="fields">Structure / Champs</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- Modale de connexion -->
+<div class="modal-backdrop" id="connModal">
+  <form class="modal" id="connForm" autocomplete="off">
+    <div class="modal-head">
+      <h2>Connexion IBM i</h2>
+      <p id="connModalSub">Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.</p>
+    </div>
+    <div class="modal-body">
+      <div class="form-2col">
+        <div class="form-row">
+          <label for="fHost">Hôte / IP</label>
+          <input type="text" id="fHost" placeholder="192.168.1.10" required>
+        </div>
+        <div class="form-row">
+          <label for="fUser">Profil utilisateur</label>
+          <input type="text" id="fUser" placeholder="MONPROFIL" required style="text-transform:uppercase">
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="fPassword">Mot de passe</label>
+        <input type="password" id="fPassword" autocomplete="current-password">
+        <div class="help" id="fPasswordHelp">Conservé uniquement en mémoire pendant la session, jamais enregistré.</div>
+      </div>
+      <div class="form-row">
+        <label for="fLibraries">Bibliothèques à analyser</label>
+        <textarea id="fLibraries" placeholder="LIBPGM, LIBPTF, LIBDTA" required style="text-transform:uppercase"></textarea>
+        <div class="help">Séparées par des virgules, par ordre de priorité : si un objet existe dans plusieurs bibliothèques, la première l'emporte (comme une *LIBL).</div>
+      </div>
+      <div class="check-row">
+        <label><input type="checkbox" id="fSecure"> Connexion chiffrée (TLS)</label>
+        <label><input type="checkbox" id="fForce"> Forcer le rafraîchissement (ignorer le cache)</label>
+      </div>
+    </div>
+    <div class="modal-error" id="connError"></div>
+    <div class="modal-foot">
+      <div class="modal-status" id="connStatus"></div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn light" id="btnConnCancel">Fermer</button>
+        <button type="submit" class="btn primary" id="btnScan">Scanner</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+'use strict';
+
+/* ==================================================================
+   Constantes
+   ================================================================== */
+
+const COLORS = {
+  CL:     { bg: '#eef2ff', bd: '#4f46e5', tx: '#312e81', badge: '#4f46e5', label: 'CL' },
+  RPG:    { bg: '#eff6ff', bd: '#2563eb', tx: '#1e3a8a', badge: '#2563eb', label: 'PGM' },
+  PF:     { bg: '#f0fdf4', bd: '#16a34a', tx: '#14532d', badge: '#16a34a', label: 'PF' },
+  LF:     { bg: '#ecfeff', bd: '#0891b2', tx: '#164e63', badge: '#0891b2', label: 'LF' },
+  DSPF:   { bg: '#fff7ed', bd: '#ea580c', tx: '#7c2d12', badge: '#ea580c', label: 'DSPF' },
+  PRTF:   { bg: '#faf5ff', bd: '#9333ea', tx: '#581c87', badge: '#9333ea', label: 'PRTF' },
+  DTAARA: { bg: '#fefce8', bd: '#ca8a04', tx: '#713f12', badge: '#ca8a04', label: 'DTAARA' },
+  SYS:    { bg: '#f8fafc', bd: '#64748b', tx: '#334155', badge: '#64748b', label: 'SYS' }
+};
+
+const TYPE_NAMES = {
+  CL: 'Programme CL', RPG: 'Programme', PF: 'Fichier physique / table', LF: 'Fichier logique / vue / index',
+  DSPF: 'Fichier écran', PRTF: 'Fichier d\'impression', DTAARA: 'Zone / file de données', SYS: 'Système / non résolu'
+};
+
+// Codes WHFUSG de DSPPGMREF
+const USAGE_MAP = {
+  '1':   { short: 'L',       full: 'Lecture (Input - 1)',              color: '#0369a1' },
+  '2':   { short: 'E',       full: 'Écriture (Output - 2)',            color: '#7e22ce' },
+  '3':   { short: 'L/E',     full: 'Entrée / sortie (I/O - 3)',        color: '#c2410c' },
+  '4':   { short: 'MAJ',     full: 'Mise à jour (Update - 4)',         color: '#b45309' },
+  '5':   { short: 'L/MAJ',   full: 'Lecture / mise à jour (5)',        color: '#b45309' },
+  '6':   { short: 'MAJ+A',   full: 'MAJ + Ajout (Out/Upd - 6)',        color: '#15803d' },
+  '7':   { short: 'L/MAJ/A', full: 'Lecture / MAJ / Ajout (7)',        color: '#15803d' },
+  '8':   { short: 'OVR',     full: 'Non spécifié / Override CL (8)',   color: '#64748b' },
+  'BND': { short: 'BND',     full: 'Lié par référence (*SRVPGM)',      color: '#0f766e' }
+};
+
+const PROGRAM_TYPES = { P: '*PGM', V: '*SRVPGM', Q: '*QRYDFN', S: '*SQLPKG', M: '*MODULE' };
+const PROGRAM_OTYPES = new Set(['*PGM', '*SRVPGM', '*QRYDFN']);
+const CL_ATTRS = new Set(['CLP', 'CLLE', 'CL', 'CLP38', 'CLLE38']);
+const TECH_NAMES = new Set(['*FILE', '*ALL', '*VARIABLE', '*LIBL', '*CURLIB']);
+const TYPE_ORDER = { CL: 1, RPG: 2, DSPF: 3, PRTF: 4, PF: 5, LF: 6, DTAARA: 7, SYS: 8 };
+const FIELD_TYPES = new Set(['PF', 'LF', 'DSPF', 'PRTF']);
+const MAX_TREE_NODES = 1500;
+const LS_KEY = 'ibmiRefExplorer';
+
+/* ==================================================================
+   État
+   ================================================================== */
+
+const state = {
+  mode: 'pgm',
+  library: 'ALL',
+  search: '',
+  selectedName: null,
+  expandSub: true,
+  hideSys: true,
+  compact: true,
+  compactN: 5,
+  hidden: new Set(),
+  visibleTypes: new Set(Object.keys(COLORS)),
+  drawer: { open: false, name: null, tab: 'props', fieldSearch: '' }
+};
+
+let dataset = null;   // données de /api/scan ou import
+let model = null;     // modèle construit pour le rendu
+let serverConfig = { mock: false };
+
+// Identifiants : en mémoire uniquement (jamais en localStorage)
+const conn = { sessionId: null, host: '', user: '', password: '', secure: false };
+const fieldsCache = new Map();
+
+/* ==================================================================
+   Utilitaires
+   ================================================================== */
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function formatSize(bytes) {
+  if (bytes == null || bytes === '') return '—';
+  const n = Number(bytes);
+  if (!Number.isFinite(n)) return '—';
+  if (n < 1024) return `${n} o`;
+  if (n < 1024 * 1024) return `${(n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
+  if (n < 1024 * 1024 * 1024) return `${(n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+  return `${(n / 1073741824).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Go`;
+}
+
+function dash(v) { return v == null || v === '' ? '—' : v; }
+
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (_) { return {}; }
+}
+function savePrefs(patch) {
+  const p = { ...loadPrefs(), ...patch };
+  delete p.password; // ceinture et bretelles
+  localStorage.setItem(LS_KEY, JSON.stringify(p));
+}
+
+function parseNames(text) {
+  return String(text || '').split(/[\s,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+}
+
+/* ==================================================================
+   Construction du modèle
+   ================================================================== */
+
+function getMeta(name, otype) {
+  const byType = dataset && dataset.objectsMeta && dataset.objectsMeta[name];
+  if (!byType) return null;
+  if (otype) return byType[otype] || null;
+  const vals = Object.values(byType);
+  return vals.length ? vals[0] : null;
+}
+
+/** Catégorie d'un objet : métadonnées DSPOBJD d'abord, repli neutre sinon. */
+function classifyObject(o) {
+  const meta = o.meta;
+  if (meta) {
+    const attr = (meta.objAttribute || '').toUpperCase();
+    const sqlType = (meta.sqlObjectType || '').toUpperCase();
+    switch (meta.objType) {
+      case '*PGM': case '*SRVPGM': case '*QRYDFN':
+        return CL_ATTRS.has(attr) ? 'CL' : 'RPG';
+      case '*FILE':
+        if (sqlType === 'VIEW' || sqlType === 'INDEX') return 'LF';
+        if (attr === 'PF' || attr === 'PF-DTA') return 'PF';
+        if (attr === 'LF' || attr === 'LF-DTA') return 'LF';
+        if (attr === 'DSPF') return 'DSPF';
+        if (attr === 'PRTF') return 'PRTF';
+        return 'SYS';
+      case '*DTAARA': case '*DTAQ':
+        return 'DTAARA';
+      default:
+        return 'SYS';
+    }
+  }
+  // Repli : objet absent des bibliothèques scannées
+  if (o.otype === '*DTAARA' || o.otype === '*DTAQ') return 'DTAARA';
+  if (o.name.startsWith('*')) return 'SYS';
+  if (o.isScannedProgram) return 'RPG';
+  if (o.otype === '*FILE' && o.usages.has('3')) return 'DSPF';
+  return 'SYS';
+}
+
+function badgeLabel(o) {
+  const m = o.meta;
+  if (m) {
+    if (m.objType === '*SRVPGM') return 'SRVPGM';
+    if (m.objType === '*QRYDFN') return 'QRY';
+    if (m.objType === '*DTAQ') return 'DTAQ';
+    if (m.objType === '*DTAARA') return 'DTAARA';
+    const sqlType = (m.sqlObjectType || '').toUpperCase();
+    if (sqlType === 'VIEW' || sqlType === 'INDEX') return sqlType;
+    return (m.objAttribute || m.objType.replace('*', '') || '?').slice(0, 8);
+  }
+  if (o.otype === '*SRVPGM') return 'SRVPGM';
+  if (o.isScannedProgram) return 'PGM';
+  if (o.otype === '*FILE') return o.type === 'DSPF' ? 'DSPF' : 'FILE';
+  if (o.otype === '*DTAARA') return 'DTAARA';
+  return COLORS[o.type] ? COLORS[o.type].label : 'SYS';
+}
+
+function buildModel(data) {
+  const rows = Array.isArray(data.pgmref) ? data.pgmref : [];
+  const pgms = new Map();      // nom -> { name, otype, libs, text, refs: Map }
+  const objects = new Map();   // nom -> { name, otype, libs, usages, formats, type, meta, ... }
+  const reverse = new Map();   // cible -> [{ from, usages, libs, formats }]
+  const libraries = new Set(data.libraries || []);
+
+  const ensureObject = (name, otype) => {
+    if (!objects.has(name)) {
+      objects.set(name, { name, otype, libs: new Set(), usages: new Set(), formats: new Set(), isScannedProgram: false });
+    }
+    return objects.get(name);
+  };
+
+  for (const r of rows) {
+    const pName = String(r.WHPNAM || '').trim();
+    const pLib = String(r.WHLIB || '').trim();
+    if (!pName) continue;
+    if (pLib) libraries.add(pLib);
+    const pOtype = PROGRAM_TYPES[String(r.WHSPKG || '').trim()] || '*PGM';
+
+    if (!pgms.has(pName)) {
+      pgms.set(pName, { name: pName, otype: pOtype, libs: new Set(), text: String(r.WHTEXT || '').trim(), refs: new Map() });
+    }
+    const pObj = pgms.get(pName);
+    if (pLib) pObj.libs.add(pLib);
+    if (!pObj.text && r.WHTEXT) pObj.text = String(r.WHTEXT).trim();
+
+    const po = ensureObject(pName, pOtype);
+    po.isScannedProgram = true;
+    po.otype = pOtype;
+    if (pLib) po.libs.add(pLib);
+
+    const fn = String(r.WHFNAM || '').trim();
+    if (!fn) continue;
+    const otype = String(r.WHOTYP || '').trim() || '*FILE';
+    const rLib = String(r.WHLNAM || '').trim();
+    const fusg = String(r.WHFUSG == null ? '' : r.WHFUSG).trim();
+    const rfnm = String(r.WHRFNM || '').trim();
+
+    const o = ensureObject(fn, otype);
+    if (rLib) o.libs.add(rLib);
+    if (fusg && fusg !== '0') o.usages.add(fusg);
+    if (rfnm) o.formats.add(rfnm);
+
+    if (!pObj.refs.has(fn)) pObj.refs.set(fn, { target: fn, otype, libs: new Set(), usages: new Set(), formats: [] });
+    const ref = pObj.refs.get(fn);
+    if (rLib) ref.libs.add(rLib);
+    if (fusg && fusg !== '0') ref.usages.add(fusg);
+    if (rfnm && !ref.formats.includes(rfnm)) ref.formats.push(rfnm);
+  }
+
+  // Liaisons *SRVPGM (uniquement pour la version retenue du programme)
+  for (const b of data.bindings || []) {
+    const pObj = pgms.get(b.program);
+    if (!pObj || !b.srvpgm || (b.library && !pObj.libs.has(b.library))) continue;
+    const o = ensureObject(b.srvpgm, '*SRVPGM');
+    if (b.srvLibrary) o.libs.add(b.srvLibrary);
+    if (!pObj.refs.has(b.srvpgm)) {
+      pObj.refs.set(b.srvpgm, { target: b.srvpgm, otype: '*SRVPGM', libs: new Set(), usages: new Set(), formats: [] });
+    }
+    const ref = pObj.refs.get(b.srvpgm);
+    if (b.srvLibrary) ref.libs.add(b.srvLibrary);
+    ref.usages.add('BND');
+  }
+
+  // Métadonnées, bibliothèque réelle, catégorie
+  for (const o of objects.values()) {
+    o.meta = getMeta(o.name, o.otype) || (o.isScannedProgram ? getMeta(o.name, '*PGM') || getMeta(o.name, '*SRVPGM') : null);
+    if (o.meta && PROGRAM_OTYPES.has(o.meta.objType)) o.otype = o.meta.objType;
+    const pObj = pgms.get(o.name);
+    o.library = o.meta ? o.meta.library : (pObj && pObj.libs.size ? Array.from(pObj.libs)[0] : '');
+    o.text = (o.meta && o.meta.objText) || (pObj && pObj.text) || '';
+    o.type = classifyObject(o);
+    o.badge = badgeLabel(o);
+  }
+
+  // Index inversé
+  const calledPgms = new Set();
+  for (const [pName, pObj] of pgms.entries()) {
+    for (const [target, ref] of pObj.refs.entries()) {
+      if (PROGRAM_OTYPES.has(ref.otype)) calledPgms.add(target);
+      if (!reverse.has(target)) reverse.set(target, []);
+      reverse.get(target).push({
+        from: pName,
+        usages: Array.from(ref.usages),
+        libs: Array.from(ref.libs),
+        formats: ref.formats
+      });
+    }
+  }
+
+  // Relations base de données (DSPDBR)
+  const basedOn = new Map();
+  const dependents = new Map();
+  for (const d of data.dbr || []) {
+    if (!dependents.has(d.file)) dependents.set(d.file, []);
+    if (!dependents.get(d.file).some(x => x.name === d.dependent)) {
+      dependents.get(d.file).push({ name: d.dependent, library: d.dependentLibrary, type: d.type });
+    }
+    if (!basedOn.has(d.dependent)) basedOn.set(d.dependent, []);
+    if (!basedOn.get(d.dependent).some(x => x.name === d.file)) {
+      basedOn.get(d.dependent).push({ name: d.file, library: d.library, type: d.type });
+    }
+  }
+
+  const roots = Array.from(pgms.keys()).filter(p => !calledPgms.has(p)).sort();
+  const called = Array.from(pgms.keys()).filter(p => calledPgms.has(p)).sort();
+
+  return {
+    rowsCount: rows.length,
+    libraries: Array.from(libraries),
+    pgms, objects, reverse, roots, called, calledPgms, basedOn, dependents
+  };
+}
+
+function callersOf(name) {
+  const list = model.reverse.get(name) || [];
+  return Array.from(new Set(list.map(c => c.from)));
+}
+
+/* ==================================================================
+   Arbres
+   ================================================================== */
+
+function isHidden(name) {
+  if (state.hidden.has(name)) return true;
+  if (state.hideSys && (TECH_NAMES.has(name) || name.startsWith('*'))) return true;
+  return false;
+}
+
+function shouldShowTarget(name) {
+  if (isHidden(name)) return false;
+  const o = model.objects.get(name);
+  if (!o) return true;
+  return state.visibleTypes.has(o.type);
+}
+
+function nodeFromObject(name, edgeInfo) {
+  const o = model.objects.get(name) || { name, type: 'SYS', otype: '', libs: new Set(), formats: new Set(), badge: 'SYS', library: '' };
+  return {
+    name,
+    type: o.type,
+    otype: o.otype,
+    badge: o.badge,
+    text: o.text || '',
+    libs: o.library ? [o.library] : Array.from(o.libs || []),
+    refLibs: edgeInfo ? Array.from(edgeInfo.libs || []) : [],
+    formats: edgeInfo ? (edgeInfo.formats || []) : Array.from(o.formats || []),
+    usages: edgeInfo ? Array.from(edgeInfo.usages || []) : [],
+    children: [],
+    truncatedSub: false
+  };
+}
+
+function buildPgmTreeNode(name, edgeInfo, ancestors, depth, ctx) {
+  const node = nodeFromObject(name, edgeInfo);
+  const pObj = model.pgms.get(name);
+  ctx.count++;
+  if (!pObj || ancestors.has(name)) return node;
+
+  const visibleRefs = Array.from(pObj.refs.values()).filter(r => shouldShowTarget(r.target));
+  if (visibleRefs.length === 0) return node;
+
+  const o = model.objects.get(name);
+  const isCompacted = depth >= 1 && state.compact && callersOf(name).length >= state.compactN;
+  const canExpand = depth === 0 || (!isCompacted && (o.type === 'CL' || state.expandSub));
+  if (!canExpand || ctx.count > MAX_TREE_NODES) {
+    node.truncatedSub = true;
+    if (ctx.count > MAX_TREE_NODES) ctx.truncated = true;
+    return node;
+  }
+
+  const nextAnc = new Set(ancestors);
+  nextAnc.add(name);
+  visibleRefs.sort((a, b) => {
+    const ta = TYPE_ORDER[(model.objects.get(a.target) || {}).type] || 99;
+    const tb = TYPE_ORDER[(model.objects.get(b.target) || {}).type] || 99;
+    return ta !== tb ? ta - tb : a.target.localeCompare(b.target);
+  });
+  for (const ref of visibleRefs) node.children.push(buildPgmTreeNode(ref.target, ref, nextAnc, depth + 1, ctx));
+  return node;
+}
+
+function buildPgmTree(name) {
+  const ctx = { count: 0, truncated: false };
+  const tree = buildPgmTreeNode(name, null, new Set(), 0, ctx);
+  tree.capped = ctx.truncated;
+  return tree;
+}
+
+function buildFileReverseTree(name) {
+  const node = nodeFromObject(name, null);
+  if (node.formats.length) node.text = node.text || `Format(s) : ${node.formats.join(', ')}`;
+  const callers = (model.reverse.get(name) || []).slice().sort((a, b) => a.from.localeCompare(b.from));
+  const seen = new Set();
+  for (const c of callers) {
+    if (seen.has(c.from) || isHidden(c.from)) continue;
+    const co = model.objects.get(c.from);
+    if (!co || !state.visibleTypes.has(co.type)) continue;
+    seen.add(c.from);
+    node.children.push(nodeFromObject(c.from, { libs: new Set(c.libs), formats: c.formats, usages: new Set(c.usages) }));
+  }
+  return node;
+}
+
+function treeContains(node, q) {
+  if (node.name.toUpperCase().includes(q) || (node.text && node.text.toUpperCase().includes(q))) return true;
+  return node.children.some(ch => treeContains(ch, q));
+}
+
+function treeHasExact(node, exactName) {
+  if (node.name === exactName) return true;
+  return node.children.some(ch => treeHasExact(ch, exactName));
+}
+
+function countNodes(n) {
+  return n.children.reduce((acc, c) => acc + 1 + countNodes(c), 0);
+}
+
+/* ==================================================================
+   Rendu SVG
+   ================================================================== */
+
+const NODE_W = 172;
+const NODE_H = 30;
+const BADGE_W = 54;
+
+function layoutTree(root) {
+  const GAP_X = 76, GAP_Y = 10, PAD_X = 12, PAD_Y = 12;
+  let nextLeafY = 0;
+  function assign(node, depth) {
+    node.x = PAD_X + depth * (NODE_W + GAP_X);
+    if (!node.children.length) {
+      node.y = PAD_Y + nextLeafY * (NODE_H + GAP_Y);
+      nextLeafY++;
+    } else {
+      for (const ch of node.children) assign(ch, depth + 1);
+      node.y = (node.children[0].y + node.children[node.children.length - 1].y) / 2;
+    }
+  }
+  assign(root, 0);
+  let maxX = 0, maxY = 0;
+  (function bounds(n) {
+    maxX = Math.max(maxX, n.x + NODE_W);
+    maxY = Math.max(maxY, n.y + NODE_H);
+    n.children.forEach(bounds);
+  })(root);
+  return { width: maxX + PAD_X + 10, height: Math.max(maxY + PAD_Y, NODE_H + PAD_Y * 2) };
+}
+
+let markerSeq = 0;
+
+function renderTreeSVG(root) {
+  const { width, height } = layoutTree(root);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'tree-svg');
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+  const defs = document.createElementNS(NS, 'defs');
+  const markerIds = {};
+  const markerColors = { default: '#64748b' };
+  for (const u of Object.values(USAGE_MAP)) markerColors[u.short] = u.color;
+  const seq = ++markerSeq;
+  for (const [k, col] of Object.entries(markerColors)) {
+    const id = `arr-${seq}-${k.replace(/[^a-zA-Z0-9]/g, '_')}`;
+    markerIds[k] = id;
+    const m = document.createElementNS(NS, 'marker');
+    m.setAttribute('id', id);
+    m.setAttribute('viewBox', '0 0 10 10');
+    m.setAttribute('refX', '9');
+    m.setAttribute('refY', '5');
+    m.setAttribute('markerWidth', '6');
+    m.setAttribute('markerHeight', '6');
+    m.setAttribute('orient', 'auto');
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M 0 1.5 L 10 5 L 0 8.5 z');
+    p.setAttribute('fill', col);
+    m.appendChild(p);
+    defs.appendChild(m);
+  }
+  svg.appendChild(defs);
+
+  const edgesG = document.createElementNS(NS, 'g');
+  const nodesG = document.createElementNS(NS, 'g');
+  svg.appendChild(edgesG);
+  svg.appendChild(nodesG);
+
+  const q = state.search.trim().toUpperCase();
+  const sel = state.selectedName;
+
+  function drawEdges(node) {
+    for (const ch of node.children) {
+      const x1 = node.x + NODE_W, y1 = node.y + NODE_H / 2;
+      const x2 = ch.x - 2, y2 = ch.y + NODE_H / 2;
+      const mx = (x1 + x2) / 2;
+      const codes = ch.usages || [];
+      let labelText = '', stroke = '#64748b', markerKey = 'default';
+      if (codes.length) {
+        labelText = codes.map(u => (USAGE_MAP[u] ? USAGE_MAP[u].short : u)).join(',');
+        const primary = USAGE_MAP[codes[0]];
+        if (primary) { stroke = primary.color; markerKey = primary.short; }
+      }
+      const dim = sel && node.name !== sel && ch.name !== sel;
+
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', stroke);
+      path.setAttribute('stroke-width', '1.6');
+      path.setAttribute('marker-end', `url(#${markerIds[markerKey] || markerIds.default})`);
+      path.setAttribute('class', 'edge-path' + (dim ? ' dimmed' : ''));
+      edgesG.appendChild(path);
+
+      if (labelText) {
+        const lx = x2 - 28, ly = y2 - 4;
+        const tw = Math.max(labelText.length * 6.5 + 8, 22);
+        const bg = document.createElementNS(NS, 'rect');
+        bg.setAttribute('x', lx - tw / 2);
+        bg.setAttribute('y', ly - 10);
+        bg.setAttribute('width', tw);
+        bg.setAttribute('height', 13);
+        bg.setAttribute('rx', 3);
+        bg.setAttribute('fill', '#ffffff');
+        bg.setAttribute('fill-opacity', '0.92');
+        bg.setAttribute('class', 'edge-label' + (dim ? ' dimmed' : ''));
+        edgesG.appendChild(bg);
+        const txt = document.createElementNS(NS, 'text');
+        txt.setAttribute('x', lx);
+        txt.setAttribute('y', ly);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-size', '9.5');
+        txt.setAttribute('font-weight', '700');
+        txt.setAttribute('fill', stroke);
+        txt.setAttribute('class', 'edge-label' + (dim ? ' dimmed' : ''));
+        txt.textContent = labelText;
+        edgesG.appendChild(txt);
+      }
+      drawEdges(ch);
+    }
+  }
+
+  function drawNodes(node, parent) {
+    const col = COLORS[node.type] || COLORS.SYS;
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'node-group');
+    const isMatch = (sel && node.name === sel) || (q && node.name.toUpperCase().includes(q));
+    if (isMatch) g.classList.add('selected');
+    else if (sel && !(parent && parent.name === sel) && !node.children.some(c => c.name === sel)) g.classList.add('dimmed');
+
+    const rect = document.createElementNS(NS, 'rect');
+    rect.setAttribute('x', node.x);
+    rect.setAttribute('y', node.y);
+    rect.setAttribute('width', NODE_W);
+    rect.setAttribute('height', NODE_H);
+    rect.setAttribute('rx', 6);
+    rect.setAttribute('fill', col.bg);
+    rect.setAttribute('stroke', col.bd);
+    rect.setAttribute('stroke-width', isMatch ? '2.6' : '1.5');
+    rect.setAttribute('class', 'node-rect');
+    g.appendChild(rect);
+
+    const badge = document.createElementNS(NS, 'path');
+    const x = node.x, y = node.y, r = 5;
+    badge.setAttribute('d', `M ${x + r} ${y} H ${x + BADGE_W} V ${y + NODE_H} H ${x + r} A ${r} ${r} 0 0 1 ${x} ${y + NODE_H - r} V ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`);
+    badge.setAttribute('fill', col.badge);
+    g.appendChild(badge);
+
+    const label = node.badge || col.label;
+    const bTxt = document.createElementNS(NS, 'text');
+    bTxt.setAttribute('x', x + BADGE_W / 2);
+    bTxt.setAttribute('y', y + NODE_H / 2 + 3.5);
+    bTxt.setAttribute('text-anchor', 'middle');
+    bTxt.setAttribute('font-size', label.length > 6 ? '8.2' : '9.5');
+    bTxt.setAttribute('font-weight', '700');
+    bTxt.setAttribute('fill', '#ffffff');
+    bTxt.textContent = label;
+    g.appendChild(bTxt);
+
+    const nameTxt = document.createElementNS(NS, 'text');
+    nameTxt.setAttribute('x', x + BADGE_W + 7);
+    nameTxt.setAttribute('y', y + NODE_H / 2 + 4);
+    nameTxt.setAttribute('font-size', '11.5');
+    nameTxt.setAttribute('font-weight', '700');
+    nameTxt.setAttribute('fill', col.tx);
+    nameTxt.textContent = node.name + (node.truncatedSub ? ' ▸' : '');
+    g.appendChild(nameTxt);
+
+    g.addEventListener('mouseenter', (ev) => showTooltip(ev, node));
+    g.addEventListener('mousemove', moveTooltip);
+    g.addEventListener('mouseleave', hideTooltip);
+    g.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      hideTooltip();
+      selectNode(node.name, { toggle: true });
+    });
+
+    nodesG.appendChild(g);
+    for (const ch of node.children) drawNodes(ch, node);
+  }
+
+  drawEdges(root);
+  drawNodes(root, null);
+  return svg;
+}
+
+/* ==================================================================
+   Infobulle
+   ================================================================== */
+
+const ttEl = document.getElementById('tooltip');
+
+function showTooltip(ev, node) {
+  const col = COLORS[node.type] || COLORS.SYS;
+  const callers = callersOf(node.name);
+  const usgDesc = (node.usages || []).map(u => (USAGE_MAP[u] ? USAGE_MAP[u].full : u)).join(', ');
+  const o = model.objects.get(node.name);
+  let html = `<div><span class="tt-name">${esc(node.name)}</span><span class="tt-type" style="background:${col.badge};color:#fff">${esc(node.badge || col.label)} ${esc(node.otype || '')}</span></div>`;
+  if (node.text) html += `<div class="tt-row">${esc(node.text)}</div>`;
+  if (o && o.library) html += `<div class="tt-row"><b>Bibliothèque :</b> ${esc(o.library)}</div>`;
+  else if (node.libs.length) html += `<div class="tt-row"><b>Bibliothèque (non résolue) :</b> ${esc(node.libs.join(', '))}</div>`;
+  if (node.refLibs && node.refLibs.length && o && o.library && !node.refLibs.includes(o.library)) {
+    html += `<div class="tt-row"><b>Référencé via :</b> ${esc(node.refLibs.join(', '))}</div>`;
+  }
+  if (usgDesc) html += `<div class="tt-row"><b>Usage :</b> ${esc(usgDesc)}</div>`;
+  if (node.formats && node.formats.length) html += `<div class="tt-row"><b>Formats :</b> ${esc(node.formats.join(', '))}</div>`;
+  if (callers.length) html += `<div class="tt-row"><b>Utilisé par (${callers.length}) :</b> ${esc(callers.slice(0, 12).join(', '))}${callers.length > 12 ? '…' : ''}</div>`;
+  if (node.truncatedSub) html += `<div class="tt-row" style="color:#93c5fd">Sous-arbre non développé ici (programme partagé ou limite d'affichage).</div>`;
+  html += `<div class="tt-row" style="color:#94a3b8;font-size:11px;margin-top:6px;">Cliquer pour inspecter et mettre en évidence</div>`;
+  ttEl.innerHTML = html;
+  ttEl.style.display = 'block';
+  moveTooltip(ev);
+}
+function moveTooltip(ev) {
+  const pad = 14;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  const r = ttEl.getBoundingClientRect();
+  if (x + r.width > window.innerWidth - 10) x = ev.clientX - r.width - pad;
+  if (y + r.height > window.innerHeight - 10) y = ev.clientY - r.height - pad;
+  ttEl.style.left = x + 'px';
+  ttEl.style.top = y + 'px';
+}
+function hideTooltip() { ttEl.style.display = 'none'; }
+
+/* ==================================================================
+   Rendu principal
+   ================================================================== */
+
+const cardObserver = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) ensureCardRendered(e.target);
+  }
+}, { rootMargin: '600px 0px' });
+
+function ensureCardRendered(card) {
+  if (card._rendered || card.classList.contains('collapsed') || !card._tree) return;
+  card._rendered = true;
+  const wrap = card.querySelector('.tree-canvas-wrap');
+  wrap.innerHTML = '';
+  wrap.style.height = '';
+  wrap.appendChild(renderTreeSVG(card._tree));
+  cardObserver.unobserve(card);
+}
+
+function setCardCollapsed(card, collapsed) {
+  card.classList.toggle('collapsed', collapsed);
+  card.querySelector('.chevron').textContent = collapsed ? '▸' : '▾';
+  if (!collapsed && !card._rendered) {
+    cardObserver.unobserve(card);
+    cardObserver.observe(card);
+  }
+}
+
+function updateHeaderStats() {
+  const line = document.getElementById('statsLine');
+  if (!model) { line.textContent = 'Aucune donnée chargée'; return; }
+  const counts = {};
+  for (const k of Object.keys(COLORS)) counts[k] = 0;
+  for (const o of model.objects.values()) counts[o.type] = (counts[o.type] || 0) + 1;
+  document.querySelectorAll('#legendBar .chip').forEach(ch => {
+    ch.querySelector('.count').textContent = `(${counts[ch.dataset.type] || 0})`;
+  });
+  const when = dataset.scannedAt ? new Date(dataset.scannedAt).toLocaleString('fr-FR') : '';
+  const origin = dataset.source === 'import' ? 'import JSON' : (dataset.cached ? 'cache' : 'scan');
+  line.textContent =
+    `${dataset.host ? dataset.host + ' · ' : ''}Bibliothèques : ${model.libraries.join(', ') || '—'} — ` +
+    `${model.pgms.size} programmes (${counts.CL} CL) · ${counts.PF} PF · ${counts.LF} LF · ${counts.DSPF} DSPF · ` +
+    `${counts.PRTF} PRTF · ${counts.DTAARA} DTAARA · ${model.rowsCount} lignes DSPPGMREF` +
+    (when ? ` · ${origin} du ${when}` : '');
+}
+
+function renderWarnings() {
+  const box = document.getElementById('warnNotice');
+  const list = (dataset && dataset.warnings) || [];
+  if (!list.length) { box.style.display = 'none'; return; }
+  document.getElementById('warnSummary').textContent = `${list.length} avertissement(s) lors du scan`;
+  document.getElementById('warnList').innerHTML = list.map(w => `<li>${esc(w)}</li>`).join('');
+  box.style.display = 'block';
+}
+
+function renderLibraryFilter() {
+  const sel = document.getElementById('libFilter');
+  const libs = model ? model.libraries : [];
+  if (state.library !== 'ALL' && !libs.includes(state.library)) state.library = 'ALL';
+  sel.innerHTML = '<option value="ALL">Toutes les bibliothèques</option>' +
+    libs.map(l => `<option value="${esc(l)}"${l === state.library ? ' selected' : ''}>${esc(l)}</option>`).join('');
+}
+
+function libraryMatches(name) {
+  if (state.library === 'ALL') return true;
+  const o = model.objects.get(name);
+  if (!o) return false;
+  if (o.library) return o.library === state.library;
+  return o.libs.has(state.library);
+}
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  hideTooltip();
+
+  if (!model) {
+    app.innerHTML = `<div class="empty-state">
+      <div>Aucune donnée chargée. Connectez-vous à un IBM i pour scanner une liste de bibliothèques,<br>ou importez un scan exporté au format JSON.</div>
+      <button class="btn primary" onclick="openConnModal()">Connexion IBM i</button></div>`;
+    document.getElementById('focusBanner').classList.remove('show');
+    return;
+  }
+
+  const banner = document.getElementById('focusBanner');
+  if (state.selectedName) {
+    const callers = callersOf(state.selectedName);
+    document.getElementById('focusText').innerHTML =
+      `Focus sur <strong>${esc(state.selectedName)}</strong>` +
+      (callers.length ? ` — référencé par <strong>${callers.length}</strong> programme(s) : <code>${esc(callers.slice(0, 30).join(', '))}${callers.length > 30 ? '…' : ''}</code>` : '');
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+
+  const q = state.search.trim().toUpperCase();
+  const keep = (tree) => {
+    if (q && !treeContains(tree, q)) return false;
+    if (state.selectedName && !treeHasExact(tree, state.selectedName)) return false;
+    return true;
+  };
+  let total = 0;
+
+  if (state.mode === 'pgm') {
+    const sections = [
+      { title: 'Points d\'entrée', hint: 'programmes appelés par aucun autre programme scanné', names: model.roots, collapsed: false },
+      { title: 'Programmes appelés et programmes de service', hint: 'repliés par défaut', names: model.called, collapsed: !state.selectedName && !q }
+    ];
+    for (const s of sections) {
+      const trees = [];
+      for (const name of s.names) {
+        if (isHidden(name) || !libraryMatches(name)) continue;
+        const o = model.objects.get(name);
+        if (o && !state.visibleTypes.has(o.type)) continue;
+        const tree = buildPgmTree(name);
+        if (keep(tree)) trees.push(tree);
+      }
+      if (!trees.length) continue;
+      total += trees.length;
+      app.appendChild(createSection(s.title, s.hint, trees, `${trees.length} programme(s)`, s.collapsed));
+    }
+  } else {
+    const groups = [
+      { key: 'PF', title: 'Fichiers physiques / tables' },
+      { key: 'LF', title: 'Fichiers logiques / vues / index' },
+      { key: 'DSPF', title: 'Fichiers écrans (DSPF)' },
+      { key: 'PRTF', title: 'Fichiers d\'impression (PRTF)' },
+      { key: 'DTAARA', title: 'Zones et files de données' },
+      { key: 'SRVPGM', title: 'Programmes de service (*SRVPGM)' },
+      { key: 'SYS', title: 'Objets système / non résolus' }
+    ];
+    for (const g of groups) {
+      const typeKey = g.key === 'SRVPGM' ? 'RPG' : g.key;
+      if (!state.visibleTypes.has(typeKey)) continue;
+      const items = Array.from(model.objects.values()).filter(o => {
+        if (g.key === 'SRVPGM') return o.otype === '*SRVPGM';
+        if (o.type !== g.key) return false;
+        return g.key !== 'SYS' || !PROGRAM_OTYPES.has(o.otype) || !o.isScannedProgram;
+      }).sort((a, b) => a.name.localeCompare(b.name));
+      const trees = [];
+      for (const item of items) {
+        if (isHidden(item.name) || !libraryMatches(item.name)) continue;
+        const tree = buildFileReverseTree(item.name);
+        if (!tree.children.length) continue;
+        if (keep(tree)) trees.push(tree);
+      }
+      if (!trees.length) continue;
+      total += trees.length;
+      app.appendChild(createSection(g.title, '', trees, `${trees.length} objet(s)`, false));
+    }
+  }
+
+  if (total === 0) {
+    app.innerHTML = '<div class="empty-state">Aucun arbre ne correspond aux filtres actuels.</div>';
+  }
+}
+
+function createSection(title, hint, trees, countLabel, collapsed) {
+  const sec = document.createElement('section');
+  sec.className = 'domain-section';
+  sec.innerHTML = `<div class="domain-header"><h2>${esc(title)}</h2><span class="domain-count">${esc(countLabel)}</span>${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</div>`;
+  const grid = document.createElement('div');
+  grid.className = 'trees-grid';
+  for (const tree of trees) grid.appendChild(createTreeCard(tree, collapsed));
+  sec.appendChild(grid);
+  return sec;
+}
+
+function createTreeCard(tree, collapsed) {
+  const card = document.createElement('div');
+  card.className = 'tree-card' + (collapsed ? ' collapsed' : '');
+  if (state.selectedName && treeHasExact(tree, state.selectedName)) card.classList.add('highlight-card');
+  card._tree = tree;
+  card._rendered = false;
+
+  const col = COLORS[tree.type] || COLORS.SYS;
+  const head = document.createElement('div');
+  head.className = 'tree-card-head';
+  head.innerHTML = `
+    <div class="tree-card-title">
+      <span class="type-badge" style="background:${col.badge}">${esc(tree.badge || col.label)}</span>
+      <span class="card-name" title="Inspecter">${esc(tree.name)}</span>
+      <span class="tree-card-desc">${tree.text ? '— ' + esc(tree.text) : ''}</span>
+    </div>
+    <div class="tree-card-meta">
+      <span>${esc(tree.libs.join(', '))}</span>
+      <span>&bull;</span>
+      <span>${countNodes(tree)} lien(s)${tree.capped ? ' (tronqué)' : ''}</span>
+      <span class="chevron">${collapsed ? '▸' : '▾'}</span>
+    </div>`;
+  head.querySelector('.card-name').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    selectNode(tree.name);
+  });
+  head.addEventListener('click', () => setCardCollapsed(card, !card.classList.contains('collapsed')));
+
+  const wrap = document.createElement('div');
+  wrap.className = 'tree-canvas-wrap';
+  wrap.style.height = Math.min(layoutHeightEstimate(tree), 4000) + 'px';
+  card.appendChild(head);
+  card.appendChild(wrap);
+  cardObserver.observe(card);
+  return card;
+}
+
+/** Hauteur estimée avant rendu, pour que le défilement reste stable. */
+function layoutHeightEstimate(tree) {
+  let leaves = 0;
+  (function walk(n) { if (!n.children.length) leaves++; else n.children.forEach(walk); })(tree);
+  return leaves * 40 + 34;
+}
+
+/* ==================================================================
+   Sélection & tiroir
+   ================================================================== */
+
+function selectNode(name, { toggle = false } = {}) {
+  if (toggle && state.selectedName === name && state.drawer.open && state.drawer.name === name) {
+    state.selectedName = null;
+    closeDrawer();
+  } else {
+    state.selectedName = name;
+    openDrawer(name);
+  }
+  render();
+}
+
+function openDrawer(name) {
+  if (state.drawer.name !== name) {
+    state.drawer.fieldSearch = '';
+    const o = model.objects.get(name);
+    if (state.drawer.tab === 'fields' && !(o && FIELD_TYPES.has(o.type))) state.drawer.tab = 'props';
+  }
+  state.drawer.open = true;
+  state.drawer.name = name;
+  document.body.classList.add('drawer-open');
+  renderDrawer();
+}
+
+function closeDrawer() {
+  state.drawer.open = false;
+  document.body.classList.remove('drawer-open');
+}
+
+function objLink(name, extra = '') {
+  const o = model.objects.get(name);
+  const col = COLORS[o ? o.type : 'SYS'] || COLORS.SYS;
+  const badge = o ? o.badge : 'SYS';
+  return `<span class="obj-link" data-goto="${esc(name)}"><span class="mini" style="background:${col.badge}">${esc(badge)}</span>${esc(name)}${extra ? ` <span class="usg">${esc(extra)}</span>` : ''}</span>`;
+}
+
+function usageText(usages) {
+  return (usages || []).map(u => (USAGE_MAP[u] ? USAGE_MAP[u].short : u)).join(',');
+}
+
+function renderDrawer() {
+  if (!state.drawer.open || !model) return;
+  const name = state.drawer.name;
+  const o = model.objects.get(name) || { name, type: 'SYS', otype: '', badge: 'SYS', libs: new Set(), formats: new Set(), usages: new Set() };
+  const m = o.meta;
+  const col = COLORS[o.type] || COLORS.SYS;
+
+  const libLine = o.library
+    ? `Bibliothèque <b class="mono">${esc(o.library)}</b>`
+    : (o.libs.size ? `Bibliothèque non résolue (référencée via <span class="mono">${esc(Array.from(o.libs).join(', '))}</span>)` : 'Bibliothèque inconnue');
+  document.getElementById('drawerHead').innerHTML = `
+    <div class="drawer-title-row">
+      <div class="drawer-title">
+        <span class="type-badge" style="background:${col.badge}">${esc(o.badge || col.label)}</span>
+        <h3>${esc(name)}</h3>
+      </div>
+      <button class="drawer-close" id="drawerClose" title="Fermer (Échap)">&times;</button>
+    </div>
+    <div class="drawer-sub">${esc(TYPE_NAMES[o.type] || '')}${o.otype ? ' · ' + esc(o.otype) : ''} · ${libLine}</div>
+    ${o.text ? `<div class="drawer-text">${esc(o.text)}</div>` : ''}
+    ${m && m.alsoIn && m.alsoIn.length ? `<div class="drawer-also">Existe aussi dans : <span class="mono">${esc(m.alsoIn.join(', '))}</span> (masqué par la priorité de la liste)</div>` : ''}`;
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+
+  const canFields = FIELD_TYPES.has(o.type);
+  if (!canFields && state.drawer.tab === 'fields') state.drawer.tab = 'props';
+  document.querySelectorAll('#drawerTabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === state.drawer.tab);
+    if (b.dataset.tab === 'fields') {
+      b.disabled = !canFields;
+      b.title = canFields ? '' : 'Disponible pour les PF, LF, DSPF et PRTF';
+    }
+  });
+
+  const body = document.getElementById('drawerBody');
+  if (state.drawer.tab === 'fields') renderFieldsTab(body, o);
+  else renderPropsTab(body, o);
+}
+
+function renderPropsTab(body, o) {
+  const m = o.meta;
+  let html = '';
+  if (m) {
+    html += `<dl class="prop-grid">
+      <dt>Bibliothèque</dt><dd class="mono">${esc(m.library)}</dd>
+      <dt>Type / Attribut</dt><dd class="mono">${esc(m.objType)} ${esc(m.objAttribute)}${m.sqlObjectType ? ' · SQL ' + esc(m.sqlObjectType) : ''}</dd>
+      <dt>Propriétaire</dt><dd class="mono">${esc(dash(m.objOwner))}</dd>
+      <dt>Taille</dt><dd>${esc(formatSize(m.objSize))}</dd>
+      <dt>Création</dt><dd>${esc(dash(m.objCreated))}</dd>
+      <dt>Dernière modification</dt><dd>${esc(dash(m.changeTimestamp))}</dd>
+      <dt>Dernière utilisation</dt><dd>${esc(dash(m.lastUsedTimestamp))}</dd>
+      <dt>Jours d'utilisation</dt><dd>${esc(dash(m.daysUsedCount))}</dd>
+    </dl>`;
+    if (m.sourceFile || m.sourceMember) {
+      html += `<div class="block"><h4>Source</h4><span class="src">${esc(m.sourceLibrary || '?')}/${esc(m.sourceFile || '?')}(${esc(m.sourceMember || '?')})</span></div>`;
+    }
+  } else {
+    html += `<div class="muted">Aucune métadonnée DSPOBJD : l'objet n'a pas été trouvé dans les bibliothèques scannées${dataset && dataset.source === 'import' && !Object.keys(dataset.objectsMeta || {}).length ? ' (import JSON sans métadonnées)' : ''}.</div>`;
+    if (o.libs && o.libs.size) html += `<div class="block"><h4>Bibliothèque(s) indiquée(s) par DSPPGMREF</h4><span class="src">${esc(Array.from(o.libs).join(', '))}</span></div>`;
+  }
+
+  const based = model.basedOn.get(o.name) || [];
+  const deps = model.dependents.get(o.name) || [];
+  if (based.length) {
+    html += `<div class="block"><h4>Basé sur</h4><div class="link-list">${based.map(b => objLink(b.name, b.library)).join('')}</div></div>`;
+  }
+  if (deps.length) {
+    html += `<div class="block"><h4>Fichiers dépendants (${deps.length})</h4><div class="link-list">${deps.map(d => objLink(d.name, d.library)).join('')}</div></div>`;
+  }
+  if (o.formats && o.formats.size) {
+    html += `<div class="block"><h4>Formats utilisés</h4><span class="src">${esc(Array.from(o.formats).join(', '))}</span></div>`;
+  }
+
+  const callers = (model.reverse.get(o.name) || []).slice().sort((a, b) => a.from.localeCompare(b.from));
+  html += `<div class="block"><h4>Utilisé par (${callers.length})</h4>` +
+    (callers.length ? `<div class="link-list">${callers.map(c => objLink(c.from, usageText(c.usages))).join('')}</div>` : '<span class="muted">Aucun programme scanné ne le référence.</span>') +
+    '</div>';
+
+  const pObj = model.pgms.get(o.name);
+  if (pObj) {
+    const refs = Array.from(pObj.refs.values()).sort((a, b) => {
+      const ta = TYPE_ORDER[(model.objects.get(a.target) || {}).type] || 99;
+      const tb = TYPE_ORDER[(model.objects.get(b.target) || {}).type] || 99;
+      return ta !== tb ? ta - tb : a.target.localeCompare(b.target);
+    });
+    html += `<div class="block"><h4>Références (${refs.length})</h4>` +
+      (refs.length ? `<div class="link-list">${refs.map(r => objLink(r.target, usageText(Array.from(r.usages)))).join('')}</div>` : '<span class="muted">Aucune référence.</span>') +
+      '</div>';
+  }
+  body.innerHTML = html;
+}
+
+/* ---------- Onglet Structure ---------- */
+
+function typeLabel(f) {
+  const t = f.dataType || '?';
+  if (['DATE', 'TIME', 'TIMESTAMP', 'INTEGER', 'SMALLINT', 'BIGINT'].includes(t)) return t;
+  if (f.length == null) return t;
+  return f.scale != null ? `${t}(${f.length},${f.scale})` : `${t}(${f.length})`;
+}
+
+async function renderFieldsTab(body, o) {
+  const lib = o.library || (o.libs.size ? Array.from(o.libs)[0] : '');
+  const key = `${lib}/${o.name}`;
+  const cached = fieldsCache.get(key);
+  if (cached) { drawFields(body, o, cached); return; }
+
+  if (!conn.sessionId && !conn.password && !serverConfig.mock) {
+    body.innerHTML = `<div class="muted">La structure est lue en direct sur l'IBM i (DSPFFD).</div>
+      <button class="btn primary" style="margin-top:10px" onclick="openConnModal()">Se connecter</button>`;
+    return;
+  }
+
+  body.innerHTML = '<div class="modal-status"><span class="spinner"></span> Lecture de la structure (DSPFFD / DSPFD)…</div>';
+  try {
+    const res = await apiWithSession('/api/fields', {
+      library: lib,
+      file: o.name,
+      objAttribute: o.meta ? o.meta.objAttribute : o.type,
+      libraries: (dataset && dataset.libraries) || model.libraries
+    });
+    if (!res.notFound) fieldsCache.set(key, res);
+    if (state.drawer.name === o.name && state.drawer.tab === 'fields') drawFields(body, o, res);
+  } catch (err) {
+    if (state.drawer.name !== o.name) return;
+    body.innerHTML = `<div class="err-line">${esc(err.message)}</div>` +
+      (err.code === 'NO_CREDENTIALS' ? '<button class="btn primary" style="margin-top:10px" onclick="openConnModal()">Se connecter</button>' : '');
+  }
+}
+
+function drawFields(body, o, res) {
+  if (res.notFound) {
+    body.innerHTML = `<div class="err-line">${esc(res.error || 'Fichier introuvable.')}</div>`;
+    return;
+  }
+  const keyMap = new Map();
+  for (const k of res.keys || []) if (!keyMap.has(k.columnName)) keyMap.set(k.columnName, k);
+  const ap = res.accessPath;
+  const apText = !ap ? '' : ap.type === 'K'
+    ? `Chemin d'accès indexé${ap.unique ? ' <b>unique</b>' : ''} · clés : ${(res.keys || []).map(k => `<span class="mono">${esc(k.columnName)}</span>${k.ordering === 'D' ? ' ↓' : ''}`).join(', ')}`
+    : `Chemin d'accès : ${ap.type === 'A' ? 'séquence d\'arrivée (non indexé)' : esc(ap.type)}`;
+  const formats = Array.from(new Set(res.fields.map(f => f.format)));
+
+  body.innerHTML = `
+    <div class="fields-toolbar">
+      <input type="text" id="fieldSearch" placeholder="Filtrer les champs (nom ou libellé)…" value="${esc(state.drawer.fieldSearch)}">
+      <span class="muted" id="fieldCount"></span>
+    </div>
+    <div class="ap-summary">Bibliothèque <span class="mono">${esc(res.library)}</span>${apText ? ' · ' + apText : ''}</div>
+    ${(res.warnings || []).map(w => `<div class="warn-line">${esc(w)}</div>`).join('')}
+    <table class="fields">
+      <thead><tr><th>#</th><th>Clé</th><th>Nom</th><th>Type</th><th>Pos.</th><th>Libellé / Texte</th></tr></thead>
+      <tbody id="fieldsBody"></tbody>
+    </table>`;
+
+  const input = document.getElementById('fieldSearch');
+  const draw = () => {
+    const q = state.drawer.fieldSearch.trim().toUpperCase();
+    let shown = 0;
+    let html = '';
+    for (const fmt of formats) {
+      const rows = res.fields.filter(f => f.format === fmt).filter(f => !q ||
+        f.systemName.toUpperCase().includes(q) || (f.sqlName || '').toUpperCase().includes(q) ||
+        (f.text || '').toUpperCase().includes(q) || (f.heading || '').toUpperCase().includes(q));
+      if (!rows.length) continue;
+      if (formats.length > 1 || (fmt && fmt !== o.name)) html += `<tr class="fmt-row"><td colspan="6">Format ${esc(fmt || '—')}</td></tr>`;
+      for (const f of rows) {
+        shown++;
+        const k = keyMap.get(f.systemName);
+        html += `<tr class="${k ? 'is-key' : ''}">
+          <td class="n">${esc(f.position)}</td>
+          <td>${k ? `🔑 ${esc(k.keyPos)}${k.ordering === 'D' ? ' D' : ' A'}` : ''}</td>
+          <td class="name">${esc(f.systemName)}${f.sqlName && f.sqlName !== f.systemName ? `<span class="sqlname">${esc(f.sqlName)}</span>` : ''}</td>
+          <td class="type">${esc(typeLabel(f))}${f.nullable === 'Y' ? ' <span class="muted">null</span>' : ''}</td>
+          <td class="n">${esc(dash(f.bufferPos))}</td>
+          <td class="field-text">${esc(f.text)}${f.heading && f.heading !== f.text ? `<span class="head">${esc(f.heading)}</span>` : ''}${f.refFile ? `<span class="head">Réf. ${esc(f.refFile)}${f.refField ? '.' + esc(f.refField) : ''}</span>` : ''}</td>
+        </tr>`;
+      }
+    }
+    document.getElementById('fieldsBody').innerHTML = html || '<tr><td colspan="6" class="muted">Aucun champ.</td></tr>';
+    document.getElementById('fieldCount').textContent = `${shown} / ${res.fields.length}`;
+  };
+  input.addEventListener('input', () => { state.drawer.fieldSearch = input.value; draw(); });
+  draw();
+}
+
+/* Navigation depuis les listes du tiroir */
+document.getElementById('drawerBody').addEventListener('click', (ev) => {
+  const link = ev.target.closest('[data-goto]');
+  if (link) selectNode(link.dataset.goto);
+});
+document.querySelectorAll('#drawerTabs button').forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.disabled) return;
+    state.drawer.tab = b.dataset.tab;
+    renderDrawer();
+  });
+});
+
+/* Redimensionnement du tiroir */
+(function initDrawerResize() {
+  const handle = document.getElementById('drawerResize');
+  const saved = Number(loadPrefs().drawerWidth);
+  if (saved >= 340) document.documentElement.style.setProperty('--drawer-w', saved + 'px');
+  let dragging = false;
+  handle.addEventListener('mousedown', (ev) => { dragging = true; handle.classList.add('dragging'); ev.preventDefault(); });
+  window.addEventListener('mousemove', (ev) => {
+    if (!dragging) return;
+    const w = Math.min(Math.max(window.innerWidth - ev.clientX, 340), Math.floor(window.innerWidth * 0.9));
+    document.documentElement.style.setProperty('--drawer-w', w + 'px');
+  });
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove('dragging');
+    savePrefs({ drawerWidth: parseInt(getComputedStyle(document.documentElement).getPropertyValue('--drawer-w'), 10) });
+  });
+})();
+
+/* ==================================================================
+   API
+   ================================================================== */
+
+async function api(path, body) {
+  let res;
+  try {
+    res = await fetch(path, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch (_) {
+    const e = new Error('Le serveur local ne répond pas. Est-il démarré (npm start) ?');
+    e.code = 'SERVER_DOWN';
+    throw e;
+  }
+  let data = null;
+  try { data = await res.json(); } catch (_) { /* réponse non JSON */ }
+  if (!res.ok) {
+    const e = new Error((data && data.error) || `Erreur HTTP ${res.status}`);
+    e.code = data && data.code;
+    throw e;
+  }
+  return data;
+}
+
+async function openSession() {
+  const s = await api('/api/session', { host: conn.host, user: conn.user, password: conn.password, secure: conn.secure });
+  conn.sessionId = s.sessionId;
+  updateConnPill();
+  return s;
+}
+
+/** Appel avec la session courante ; rouvre la session si elle a expiré. */
+async function apiWithSession(path, body) {
+  if (!conn.sessionId) {
+    if (!conn.host || (!conn.password && !serverConfig.mock && !serverConfig.hasEnvPassword)) {
+      const e = new Error('Connexion IBM i requise.');
+      e.code = 'NO_CREDENTIALS';
+      throw e;
+    }
+    await openSession();
+  }
+  try {
+    return await api(path, { ...body, sessionId: conn.sessionId });
+  } catch (err) {
+    if (err.code !== 'SESSION_EXPIRED') throw err;
+    conn.sessionId = null;
+    await openSession();
+    return api(path, { ...body, sessionId: conn.sessionId });
+  }
+}
+
+function updateConnPill() {
+  const pill = document.getElementById('connPill');
+  const on = !!conn.sessionId;
+  pill.classList.toggle('on', on);
+  document.getElementById('connPillText').innerHTML =
+    (on ? `${esc(conn.user)}@${esc(conn.host)}` : 'Non connecté') +
+    (serverConfig.mock ? ' <span class="mock">· SIMULÉ</span>' : '');
+  document.getElementById('btnLogout').style.display = on ? '' : 'none';
+}
+
+/* ==================================================================
+   Modale de connexion & scan
+   ================================================================== */
+
+const connModal = document.getElementById('connModal');
+let scanTimer = null;
+
+function openConnModal() {
+  const prefs = loadPrefs();
+  const f = (id) => document.getElementById(id);
+  f('fHost').value = conn.host || prefs.host || serverConfig.host || '';
+  f('fUser').value = conn.user || prefs.user || serverConfig.user || '';
+  f('fLibraries').value = ((dataset && dataset.libraries) || prefs.libraries || serverConfig.libraries || []).join(', ');
+  f('fSecure').checked = conn.sessionId ? conn.secure : (prefs.secure != null ? !!prefs.secure : !!serverConfig.secure);
+  f('fForce').checked = false;
+  f('fPassword').value = '';
+  f('fPasswordHelp').textContent = conn.sessionId
+    ? 'Déjà connecté : laissez vide pour réutiliser la session en cours.'
+    : (serverConfig.mock ? 'Mode simulé : n\'importe quel mot de passe (« bad » simule un refus).'
+      : (serverConfig.hasEnvPassword ? 'Laissez vide pour utiliser le mot de passe du fichier .env.' : 'Conservé uniquement en mémoire pendant la session, jamais enregistré.'));
+  setConnError('');
+  setConnStatus('');
+  connModal.classList.add('show');
+  setTimeout(() => (f('fHost').value ? (f('fUser').value ? f('fPassword') : f('fUser')) : f('fHost')).focus(), 30);
+}
+
+function closeConnModal() {
+  connModal.classList.remove('show');
+}
+
+function setConnError(msg, hint) {
+  const el = document.getElementById('connError');
+  el.textContent = msg ? msg + (hint ? '\n\n' + hint : '') : '';
+  el.classList.toggle('show', !!msg);
+}
+
+function setConnStatus(text, busy) {
+  document.getElementById('connStatus').innerHTML = text ? `${busy ? '<span class="spinner"></span>' : ''}<span>${esc(text)}</span>` : '';
+}
+
+const ERROR_HINTS = {
+  AUTH_FAILED: 'Vérifiez le profil et le mot de passe (attention aux majuscules et au verrouillage après plusieurs échecs).',
+  HOST_UNREACHABLE: 'Vérifiez l\'adresse, le VPN et que les serveurs hôtes sont démarrés (STRHOSTSVR *ALL, ports 8470-8476 / 9470-9476 en TLS).',
+  JAVA_MISSING: 'Installez un JDK 11+ puis, dans le dossier du projet : export JAVA_HOME=$(/usr/libexec/java_home) && npm install',
+  SERVER_DOWN: 'Lancez « npm start » dans le dossier du projet.',
+  BAD_REQUEST: 'Les noms IBM i comportent 10 caractères maximum : lettres, chiffres, @ # $ _.'
+};
+
+document.getElementById('connForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = (id) => document.getElementById(id);
+  const host = f('fHost').value.trim();
+  const user = f('fUser').value.trim().toUpperCase();
+  const password = f('fPassword').value;
+  const secure = f('fSecure').checked;
+  const libraries = parseNames(f('fLibraries').value);
+  const forceRefresh = f('fForce').checked;
+
+  if (!host || !user || !libraries.length) {
+    setConnError('Renseignez l\'hôte, le profil et au moins une bibliothèque.');
+    return;
+  }
+  const bad = libraries.filter(l => !/^[A-Z@#$][A-Z0-9@#$_]{0,9}$/.test(l));
+  if (bad.length) {
+    setConnError(`Nom(s) de bibliothèque invalide(s) : ${bad.join(', ')}`, ERROR_HINTS.BAD_REQUEST);
+    return;
+  }
+
+  setConnError('');
+  const btn = document.getElementById('btnScan');
+  btn.disabled = true;
+  const started = Date.now();
+  const tick = (label) => setConnStatus(`${label} (${Math.round((Date.now() - started) / 1000)} s)`, true);
+
+  try {
+    const sameTarget = conn.sessionId && conn.host === host && conn.user === user && conn.secure === secure;
+    if (!sameTarget || password) {
+      if (conn.sessionId) api('/api/logout', { sessionId: conn.sessionId }).catch(() => {});
+      Object.assign(conn, { sessionId: null, host, user, secure, password });
+      fieldsCache.clear();
+      tick(`Connexion à ${host}…`);
+      await openSession();
+    }
+    savePrefs({ host, user, libraries, secure });
+
+    const label = `Scan de ${libraries.length} bibliothèque(s) : DSPPGMREF, DSPOBJD, DSPDBR…`;
+    tick(label);
+    scanTimer = setInterval(() => tick(label), 1000);
+    const data = await apiWithSession('/api/scan', { libraries, forceRefresh });
+    clearInterval(scanTimer);
+    loadDataset({ ...data, source: 'scan' });
+    setConnStatus('');
+    closeConnModal();
+  } catch (err) {
+    clearInterval(scanTimer);
+    setConnStatus('');
+    if (err.code === 'AUTH_FAILED') {
+      conn.password = '';
+      conn.sessionId = null;
+      updateConnPill();
+    }
+    setConnError(err.message, ERROR_HINTS[err.code]);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('btnConnCancel').addEventListener('click', closeConnModal);
+document.getElementById('btnConnect').addEventListener('click', openConnModal);
+document.getElementById('btnLogout').addEventListener('click', async () => {
+  const id = conn.sessionId;
+  Object.assign(conn, { sessionId: null, password: '' });
+  updateConnPill();
+  if (id) await api('/api/logout', { sessionId: id }).catch(() => {});
+});
+
+/* ==================================================================
+   Chargement des données
+   ================================================================== */
+
+function loadDataset(data) {
+  dataset = {
+    libraries: data.libraries || [],
+    pgmref: data.pgmref || [],
+    objectsMeta: data.objectsMeta || {},
+    bindings: data.bindings || [],
+    dbr: data.dbr || [],
+    warnings: data.warnings || [],
+    host: data.host || '',
+    scannedAt: data.scannedAt || '',
+    cached: !!data.cached,
+    source: data.source || 'scan'
+  };
+  model = buildModel(dataset);
+  if (!dataset.libraries.length) dataset.libraries = model.libraries;
+  state.selectedName = null;
+  closeDrawer();
+  document.getElementById('btnExport').disabled = false;
+  updateHeaderStats();
+  renderWarnings();
+  renderLibraryFilter();
+  render();
+}
+
+document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (Array.isArray(parsed)) {
+        loadDataset({
+          pgmref: parsed,
+          source: 'import',
+          warnings: ['Import d\'un tableau DSPPGMREF brut : sans métadonnées DSPOBJD, la classification des fichiers est limitée (objets en gris). Un scan IBM i ou un JSON exporté par l\'application donne le résultat complet.']
+        });
+      } else if (parsed && Array.isArray(parsed.pgmref)) {
+        loadDataset({ ...parsed, source: 'import' });
+      } else {
+        throw new Error('format attendu : export de l\'application ou tableau de lignes DSPPGMREF.');
+      }
+    } catch (err) {
+      alert('Erreur de lecture du JSON : ' + err.message);
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  if (!dataset) return;
+  const { source, cached, ...data } = dataset; // eslint-disable-line no-unused-vars
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const stamp = (dataset.scannedAt || new Date().toISOString()).slice(0, 10);
+  a.download = `ibmi-refs_${(dataset.host || 'export').replace(/[^\w.-]/g, '_')}_${dataset.libraries.join('-')}_${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+});
+
+/* ==================================================================
+   Barre d'outils
+   ================================================================== */
+
+document.querySelectorAll('#modeSwitch button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#modeSwitch button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    render();
+  });
+});
+
+document.getElementById('libFilter').addEventListener('change', (e) => { state.library = e.target.value; render(); });
+
+let searchDebounce = null;
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => { state.search = e.target.value; render(); }, 180);
+});
+document.getElementById('btnClearSearch').addEventListener('click', () => {
+  state.search = '';
+  document.getElementById('searchInput').value = '';
+  render();
+});
+document.getElementById('btnClearFocus').addEventListener('click', () => { state.selectedName = null; render(); });
+
+document.getElementById('chkExpandSub').addEventListener('change', (e) => { state.expandSub = e.target.checked; render(); });
+document.getElementById('chkHideSys').addEventListener('change', (e) => { state.hideSys = e.target.checked; render(); });
+document.getElementById('chkCompact').addEventListener('change', (e) => {
+  state.compact = e.target.checked;
+  savePrefs({ compact: state.compact });
+  render();
+});
+document.getElementById('compactN').addEventListener('change', (e) => {
+  state.compactN = Math.max(2, parseInt(e.target.value, 10) || 5);
+  e.target.value = state.compactN;
+  savePrefs({ compactN: state.compactN });
+  render();
+});
+document.getElementById('hiddenList').addEventListener('change', (e) => {
+  const names = parseNames(e.target.value);
+  state.hidden = new Set(names);
+  e.target.value = names.join(', ');
+  savePrefs({ hidden: names });
+  render();
+});
+
+document.querySelectorAll('#legendBar .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const t = chip.dataset.type;
+    if (state.visibleTypes.has(t)) { state.visibleTypes.delete(t); chip.classList.add('off'); }
+    else { state.visibleTypes.add(t); chip.classList.remove('off'); }
+    render();
+  });
+});
+
+document.getElementById('btnExpandAll').addEventListener('click', () => {
+  document.querySelectorAll('.tree-card').forEach(c => setCardCollapsed(c, false));
+});
+document.getElementById('btnCollapseAll').addEventListener('click', () => {
+  document.querySelectorAll('.tree-card').forEach(c => setCardCollapsed(c, true));
+});
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  if (connModal.classList.contains('show')) closeConnModal();
+  else if (state.drawer.open) closeDrawer();
+});
+
+/* ==================================================================
+   Initialisation
+   ================================================================== */
+
+(async function init() {
+  const prefs = loadPrefs();
+  if (Array.isArray(prefs.hidden)) {
+    state.hidden = new Set(prefs.hidden);
+    document.getElementById('hiddenList').value = prefs.hidden.join(', ');
+  }
+  if (prefs.compact != null) {
+    state.compact = !!prefs.compact;
+    document.getElementById('chkCompact').checked = state.compact;
+  }
+  if (prefs.compactN) {
+    state.compactN = prefs.compactN;
+    document.getElementById('compactN').value = prefs.compactN;
+  }
+  try {
+    serverConfig = await api('/api/config');
+  } catch (_) {
+    serverConfig = { mock: false, offline: true };
+  }
+  updateConnPill();
+  render();
+  if (!dataset && !serverConfig.offline) openConnModal();
+})();
+</script>
+</body>
+</html>

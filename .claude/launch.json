@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ibmi-explorer-mock",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "IBMI_MOCK=1 PORT=3999 node server.js"],
+      "port": 3999
+    }
+  ]
+}

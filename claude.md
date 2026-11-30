@@ -1,0 +1,216 @@
+# Spécifications Techniques — IBM i Reference Explorer (Node.js + JDBC)
+
+## 1. Objectif du projet
+
+Outil **généraliste** de documentation d'une base de code IBM i : une **application web locale** connectée à une partition IBM i via **Node.js et JDBC (`node-jt400`)**, issue de la démo statique `schema_refpgm_goldenprod.html`.
+
+L'application doit permettre de :
+1. Se connecter à une partition IBM i (sans dépendance ODBC côté OS).
+2. Saisir une **liste de bibliothèques** à analyser, dans l'ordre de priorité (comme une `*LIBL`).
+3. Exécuter `DSPPGMREF` sur ces bibliothèques vers un `OUTFILE` dans `QTEMP`, puis l'interroger en SQL pour générer les arbres interactifs (Programmes → Fichiers et Fichiers → Programmes).
+4. Enrichir les objets avec leurs métadonnées exactes (`DSPOBJD` via `QSYS2.OBJECT_STATISTICS`), les liaisons de programmes de service (`QSYS2.BOUND_SRVPGM_INFO`) et les relations base de données PF ↔ LF (`DSPDBR`).
+5. Afficher la description des champs et des clés (`DSPFFD` + `DSPFD *ACCPTH`) au clic sur un `PF`, `LF`, `DSPF` ou `PRTF`.
+
+### Principe directeur : aucune spécificité de jeu de données
+
+L'application ne doit contenir **aucune règle propre à une application cliente** (pas de domaines par préfixe de nom, pas de noms de programmes ou de bibliothèques en dur, pas d'heuristique sur des suffixes de noms comme `CL`, `L1`, `P`, `D`). Toute classification provient des métadonnées IBM i. Les seuls réglages « métier » sont saisis par l'utilisateur dans l'interface (liste d'objets masqués, seuil des utilitaires).
+
+---
+
+## 2. Stack technique et prérequis
+
+* **Runtime :** Node.js ≥ 24.15 (exigé par `node-jt400` 8.x)
+* **Java :** JDK 11+ avec `JAVA_HOME` défini **au moment du `npm install`** (le module natif `java` a besoin de `jni.h`). Sur macOS : `export JAVA_HOME=$(/usr/libexec/java_home)`.
+* **Backend :** Express.js
+* **Connecteur IBM i :** `node-jt400` (embarque `jt400.jar`)
+* **Frontend :** HTML5 / CSS3 / Vanilla JS + SVG, sans framework
+* **Sécurité locale :** serveur écoutant uniquement sur `127.0.0.1:3000`
+* **Mode simulé :** `npm run mock` (`IBMI_MOCK=1`) remplace la connexion par un jeu de données fictif (`services/mockClient.js`) pour développer sans IBM i.
+
+### Structure du projet
+
+```text
+ibmi_analyser/
+├── package.json
+├── .env.example
+├── server.js                  # Point d'entrée Express + routes API
+├── services/
+│   ├── validate.js            # Validation des noms IBM i / hôte
+│   ├── ibmiClient.js          # Connexion JDBC dédiée, sessions, QCMDEXC, erreurs
+│   ├── mockClient.js          # Client simulé (IBMI_MOCK=1)
+│   ├── scanner.js             # DSPPGMREF + OBJECT_STATISTICS + BOUND_SRVPGM_INFO + DSPDBR + cache
+│   └── inspector.js           # DSPFFD + DSPFD *ACCPTH (+ repli SYSCOLUMNS2)
+├── cache/                     # Derniers scans (ignoré par git)
+└── public/
+    └── index.html
+```
+
+---
+
+## 3. Connexion JDBC et sessions
+
+```javascript
+const config = {
+  host, user, password,
+  'translate binary': 'true', // Critique : évite l'hexadécimal si CCSID 65535
+  naming: 'sql',
+  errors: 'full',
+  prompt: 'false',
+  secure: 'false'             // 'true' pour TLS (option du formulaire / IBMI_SECURE)
+};
+```
+
+* `.env` fournit des valeurs par défaut (`IBMI_HOST`, `IBMI_USER`, `IBMI_PASSWORD`, `IBMI_LIBRARIES`, `IBMI_SECURE`). Le mot de passe `.env` n'est utilisé que si le formulaire laisse le champ vide **et** que l'hôte/profil correspondent à ceux du `.env`. Il n'est jamais renvoyé au navigateur.
+* **Session serveur :** `POST /api/session` ouvre **une connexion dédiée** (un seul job `QZDASOINIT`, donc un seul `QTEMP`) et renvoie un `sessionId` aléatoire. Le mot de passe reste uniquement en mémoire du processus Node. Les opérations d'une même session sont **sérialisées** (verrou) pour que deux requêtes ne se partagent pas les fichiers de `QTEMP`. Expiration après 30 min d'inactivité (connexion fermée).
+* Le front conserve `sessionId` et le mot de passe **en mémoire JS uniquement** ; si le serveur répond `SESSION_EXPIRED`, il rouvre une session et rejoue la requête.
+
+### Règles de sécurité (obligatoires)
+
+* **Validation stricte des noms IBM i** avant toute interpolation dans `QSYS2.QCMDEXC` : `.trim().toUpperCase()` puis `/^[A-Z@#$][A-Z0-9@#$_]{0,9}$/`. Toute entrée invalide → HTTP `400`.
+* **Requêtes paramétrées** (`?`) pour toutes les requêtes SQL sur `QSYS2`.
+* Jamais de mot de passe dans `localStorage`, dans le cache JSON ni dans les logs.
+* Tout texte issu de l'IBM i est échappé avant insertion dans le DOM.
+
+---
+
+## 4. API REST
+
+Toutes les erreurs : `{ "error": "<message lisible>", "code": "<CODE>" }` avec codes `BAD_REQUEST` (400), `AUTH_FAILED` (401), `SESSION_EXPIRED` (401), `HOST_UNREACHABLE` (502), `JAVA_MISSING` (500), `IBMI_ERROR` (500).
+
+### 4.0. `GET /api/config` et `POST /api/session`, `POST /api/logout`
+
+* `GET /api/config` → `{ mock, host, user, libraries, secure, hasEnvPassword }` (valeurs `.env`, sans mot de passe).
+* `POST /api/session` `{ host, user, password, secure }` → `{ sessionId, host, user }`.
+* `POST /api/logout` `{ sessionId }` → ferme la connexion.
+
+### 4.1. `POST /api/scan`
+
+```json
+{ "sessionId": "…", "libraries": ["LIBPGM", "LIBPTF", "LIBDTA"], "forceRefresh": false }
+```
+
+1. **Cache :** clé = `host + libraries.join('_')` (assainie). Si `forceRefresh === false` et que `./cache/<clé>.json` existe, le renvoyer avec `cached: true`.
+2. **DSPPGMREF** sur la connexion de la session :
+   * `DLTF FILE(QTEMP/REFPGM)` (erreur ignorée).
+   * Pour chaque bibliothèque : `DSPPGMREF PGM(<LIB>/*ALL) OUTPUT(*OUTFILE) OBJTYPE(*PGM *SRVPGM *QRYDFN) OUTFILE(QTEMP/REFPGM) OUTMBR(*FIRST *ADD)`. `*MODULE` et `*SQLPKG` sont exclus (homonymes des programmes, ils fusionneraient à tort). Une erreur sur une bibliothèque (vide `CPF3033`/`CPF3012`, inexistante `CPF9810`…) devient un **avertissement** et la boucle continue.
+   * Lecture de `QTEMP.REFPGM` (colonnes de la spec d'origine + `WHSPKG`, type de programme : `P`=*PGM, `V`=*SRVPGM, `Q`=*QRYDFN ; si la colonne n'existe pas, relecture sans elle).
+3. **Dédoublonnage par priorité :** un même programme présent dans plusieurs bibliothèques n'est conservé que depuis la **première bibliothèque de la liste** ; les autres sont signalées dans `objectsMeta[…].alsoIn`.
+4. **DSPOBJD** — pour chaque bibliothèque :
+   ```sql
+   SELECT TRIM(OBJNAME) AS OBJNAME, TRIM(OBJTYPE) AS OBJTYPE, TRIM(OBJATTRIBUTE) AS OBJATTRIBUTE,
+          TRIM(SQL_OBJECT_TYPE) AS SQL_OBJECT_TYPE, TRIM(OBJTEXT) AS OBJTEXT, OBJSIZE, TRIM(OBJOWNER) AS OBJOWNER,
+          VARCHAR_FORMAT(OBJCREATED, 'YYYY-MM-DD HH24:MI:SS') AS OBJCREATED,
+          VARCHAR_FORMAT(CHANGE_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') AS CHANGE_TIMESTAMP,
+          VARCHAR_FORMAT(LAST_USED_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') AS LAST_USED_TIMESTAMP,
+          DAYS_USED_COUNT, TRIM(SOURCE_FILE) AS SOURCE_FILE, TRIM(SOURCE_LIBRARY) AS SOURCE_LIBRARY,
+          TRIM(SOURCE_MEMBER) AS SOURCE_MEMBER
+   FROM TABLE(QSYS2.OBJECT_STATISTICS(?, '*PGM *SRVPGM *FILE *DTAARA *DTAQ *CMD *QRYDFN'))
+   ```
+   Indexation `objectsMeta[OBJNAME][OBJTYPE]` ; la première bibliothèque de la liste l'emporte, les suivantes vont dans `alsoIn`.
+5. **Liaisons `*SRVPGM`** (non fatales) :
+   ```sql
+   SELECT TRIM(PROGRAM_LIBRARY) AS PGMLIB, TRIM(PROGRAM_NAME) AS PGMNAME, TRIM(OBJECT_TYPE) AS PGMTYPE,
+          TRIM(BOUND_SERVICE_PROGRAM_LIBRARY) AS SRVLIB, TRIM(BOUND_SERVICE_PROGRAM) AS SRVNAME
+   FROM QSYS2.BOUND_SRVPGM_INFO
+   WHERE PROGRAM_LIBRARY = ? AND BOUND_SERVICE_PROGRAM_LIBRARY <> 'QSYS'
+   ```
+6. **Relations base de données** (non fatales) : `DLTF QTEMP/DBR`, puis pour chaque bibliothèque `DSPDBR FILE(<LIB>/*ALL) OUTPUT(*OUTFILE) OUTFILE(QTEMP/DBR) OUTMBR(*FIRST *ADD)`, puis `SELECT * FROM QTEMP.DBR` → `{ file, library, dependent, dependentLibrary, type }` (colonnes `WHRFI`, `WHRLI`, `WHREFI`, `WHRELI`, `WHTYPE`).
+7. **Sauvegarde en cache** puis réponse.
+
+**Réponse :**
+```json
+{
+  "cached": false,
+  "scannedAt": "2026-11-30T18:00:00.000Z",
+  "host": "…",
+  "libraries": ["LIBPGM", "LIBPTF", "LIBDTA"],
+  "warnings": ["LIBPTF : aucun programme (CPF3033)"],
+  "pgmref": [ /* lignes QTEMP.REFPGM dédoublonnées */ ],
+  "bindings": [ { "library": "LIBPGM", "program": "ORD100", "srvLibrary": "LIBPGM", "srvpgm": "DATEUTIL" } ],
+  "dbr": [ { "file": "CUSTMAS", "library": "LIBDTA", "dependent": "CUSTMASL1", "dependentLibrary": "LIBDTA", "type": "D" } ],
+  "objectsMeta": {
+    "CUSTMAS": {
+      "*FILE": {
+        "library": "LIBDTA", "objName": "CUSTMAS", "objType": "*FILE", "objAttribute": "PF",
+        "sqlObjectType": "", "objText": "Fichier des clients", "objSize": 65536, "objOwner": "QPGMR",
+        "objCreated": "2025-01-10 14:22:00", "changeTimestamp": "2026-02-01 09:15:00",
+        "lastUsedTimestamp": "2026-11-30 10:00:00", "daysUsedCount": 42,
+        "sourceFile": "QDDSSRC", "sourceLibrary": "LIBDTA", "sourceMember": "CUSTMAS",
+        "alsoIn": []
+      }
+    }
+  }
+}
+```
+
+### 4.2. `POST /api/fields` — Structure d'un fichier
+
+```json
+{ "sessionId": "…", "library": "LIBDTA", "file": "CUSTMAS", "objAttribute": "PF", "libraries": ["…"] }
+```
+
+* **Résolution de bibliothèque :** essayer `library` (si c'est un nom valide, pas `*LIBL`), puis chaque bibliothèque de `libraries` dans l'ordre.
+* **Champs — `DSPFFD`** (couvre PF, LF, DSPF, PRTF, tables/vues/index SQL, et fournit buffer, code d'édition, référence) : `DLTF QTEMP/FFD` ; `DSPFFD FILE(<LIB>/<FILE>) OUTPUT(*OUTFILE) OUTFILE(QTEMP/FFD)` ; `SELECT * FROM QTEMP.FFD`. Colonnes utilisées : `WHNAME` (format), `WHFLDE`, `WHALIS` (nom SQL), `WHFLDT` (type), `WHFLDB` (octets), `WHFLDD` (chiffres), `WHFLDP` (décimales), `WHIBO`/`WHFOBO` (position buffer), `WHFTXT`, `WHCHD1-3` (en-têtes), `WHECDE`, `WHNULL`, `WHVARL`, `WHCCSI`, `WHRFIL`, `WHRFLD`.
+* **Repli** si `DSPFFD` échoue sur un fichier base de données : requête `QSYS2.SYSCOLUMNS2` paramétrée de la spec d'origine.
+* **Clés — `DSPFD TYPE(*ACCPTH)`** (et non `SYSKEYS`/`SYSINDEXES`, qui ignorent les PF/LF DDS) : `DLTF QTEMP/ACCP` ; `DSPFD FILE(<LIB>/<FILE>) TYPE(*ACCPTH) OUTPUT(*OUTFILE) OUTFILE(QTEMP/ACCP)` ; `SELECT * FROM QTEMP.ACCP`. Colonnes : `APACCP` (K = indexé), `APUNIQ`, `APKEYN`, `APKEYF`, `APKSEQ`, `APBOLF` (format). Uniquement pour `PF`/`LF`.
+
+**Réponse :**
+```json
+{
+  "library": "LIBDTA", "file": "CUSTMAS",
+  "accessPath": { "type": "K", "unique": true },
+  "keys": [ { "keyPos": 1, "columnName": "CUSNO", "ordering": "A", "format": "CUSTMASR" } ],
+  "fields": [
+    { "format": "CUSTMASR", "position": 1, "systemName": "CUSNO", "sqlName": "CUSTOMER_NUMBER",
+      "dataType": "PACKED", "length": 7, "scale": 0, "bufferPos": 1, "nullable": "N",
+      "heading": "N° client", "text": "Numéro du client", "editCode": "Z", "refFile": "", "refField": "", "ccsid": null }
+  ],
+  "warnings": []
+}
+```
+
+---
+
+## 5. Frontend (`public/index.html`)
+
+Reprise du design et du rendu SVG de la démo, **généralisée** :
+
+* **Supprimé** : `RAW_DATA` en dur, domaines par préfixe, cas particulier `DVISAID`, heuristiques de noms/bibliothèques, avis de troncature à 200 lignes, titre propre au client.
+* **Connexion IBM i** (bouton dans l'en-tête, modale ouverte automatiquement si aucune donnée) : hôte, profil, mot de passe, bibliothèques (ordre = priorité), TLS, « Forcer le rafraîchissement », bouton **Scanner** avec indicateur de progression et erreurs lisibles. Hôte, profil et bibliothèques (jamais le mot de passe) sont mémorisés dans `localStorage`.
+* **Importer / Exporter un JSON** (mode hors-ligne) : l'import accepte la réponse complète de `/api/scan` ou un tableau brut de lignes DSPPGMREF (classification alors limitée).
+* **Filtres** : vue Programmes / Fichiers, filtre par bibliothèque, recherche, types (légende), masquer `*FILE/*ALL/*VARIABLE`, déplier les sous-programmes, **compacter les utilitaires** appelés par ≥ N programmes (N réglable), **liste d'objets masqués** saisie par l'utilisateur (mémorisée en `localStorage`).
+* **Sections (vue Programmes)** : « Points d'entrée » (programmes non appelés), « Programmes appelés et programmes de service » (repliées par défaut). **Vue Fichiers** : PF, LF, DSPF, PRTF, zones de données, programmes de service → appelants.
+* **Rendu paresseux** : le SVG d'une carte n'est construit que lorsqu'elle devient visible et dépliée (volumes de plusieurs milliers de programmes).
+
+### Classification (métadonnées d'abord)
+
+| Source | Catégorie |
+|---|---|
+| `OBJATTRIBUTE` `CLP`, `CLLE`, `CL` | `CL` |
+| Autre attribut de `*PGM` / `*SRVPGM` / `*QRYDFN` (RPG, RPGLE, SQLRPGLE, CBL, CBLLE, C…) | `RPG` (« Programme ») |
+| `*FILE` `PF` (table) | `PF` |
+| `*FILE` `LF`, ou `PF` avec `SQL_OBJECT_TYPE` `VIEW`/`INDEX` | `LF` |
+| `DSPF` / `PRTF` | `DSPF` / `PRTF` |
+| `*DTAARA`, `*DTAQ` | `DTAARA` |
+| Objet non trouvé dans les bibliothèques scannées | Repli neutre : `*DTAARA` → `DTAARA` ; `*FILE` utilisé en E/S écran (usage 3) → `DSPF` ; programme présent dans DSPPGMREF → `RPG` ; sinon `SYS` (« Système / non résolu ») |
+
+Le badge d'un nœud affiche l'**attribut réel** (`SQLRPGLE`, `CBLLE`, `SRVPGM`…), la couleur suit la catégorie.
+
+### Tiroir d'inspection (droite, ~480 px, redimensionnable, refermable)
+
+Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête : nom, badge, bibliothèque réelle, texte, « existe aussi dans … ».
+* **Propriétés (DSPOBJD)** : bibliothèque, type/attribut, propriétaire, taille (Ko/Mo), création, modification, dernière utilisation, jours d'utilisation ; bloc Source `LIB/FICHIER(MEMBRE)` ; relations base de données (PF de base / LF dépendants) ; listes cliquables **Utilisé par** et **Références**.
+* **Structure (DSPFFD)** pour `PF`, `LF`, `DSPF`, `PRTF` : chargement paresseux de `/api/fields` avec cache mémoire, recherche, tableau `#`, `Clé` (🔑 + A/D), `Nom`, `Type` (`PACKED(9,2)`, `CHAR(30)`), `Pos.`, `Libellé`, groupé par format si plusieurs.
+
+---
+
+## 6. Critères d'acceptation
+
+1. `npm install && npm start` démarre le serveur sur `http://127.0.0.1:3000` ; `npm run mock` fonctionne sans IBM i.
+2. Un scan sur 2+ bibliothèques exécute `DSPPGMREF` sans erreur de `QTEMP` et affiche 100 % des lignes.
+3. Les types (`PF`, `LF`, `DSPF`, `PRTF`, `CL`, programmes) reflètent les vrais attributs `DSPOBJD`.
+4. Cliquer sur n'importe quel objet affiche ses métadonnées dans le tiroir.
+5. Cliquer sur un `PF`/`LF` (y compris DDS) affiche ses champs **et ses clés**.
+6. Une bibliothèque vide ou inexistante produit un avertissement, pas un échec du scan.
+7. Les accents (CCSID 297/1147/65535) s'affichent sans corruption.
+8. Aucune règle propre à un jeu de données n'est présente dans le code.

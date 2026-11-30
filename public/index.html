@@ -486,6 +486,10 @@
     #drawer, .modal-backdrop { display: none !important; }
   }
 </style>
+<link rel="stylesheet" href="theme-dark.css">
+<link rel="stylesheet" href="/source-viewer/viewer.css">
+<link rel="stylesheet" href="/ai-assistant/assistant.css">
+<script src="theme.js"></script>
 </head>
 <body>
 
@@ -582,6 +586,7 @@
   <div class="drawer-tabs" id="drawerTabs">
     <button data-tab="props" class="active">Propriétés</button>
     <button data-tab="fields">Structure / Champs</button>
+    <button data-tab="code">Code</button>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
@@ -1539,6 +1544,7 @@ function renderDrawer() {
 
   const body = document.getElementById('drawerBody');
   if (state.drawer.tab === 'fields') renderFieldsTab(body, o);
+  else if (state.drawer.tab === 'code' && window.renderCodeTab) window.renderCodeTab(body, o);
   else renderPropsTab(body, o);
 }
 
@@ -2068,5 +2074,9 @@ document.addEventListener('keydown', (ev) => {
   if (!dataset && !serverConfig.offline) openConnModal();
 })();
 </script>
+<script src="/wiki-links/wiki-map.js"></script>
+<script src="/wiki-links/wiki-links.js"></script>
+<script src="/source-viewer/viewer.js"></script>
+<script src="/ai-assistant/assistant.js"></script>
 </body>
 </html>

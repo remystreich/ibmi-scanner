@@ -1,0 +1,127 @@
+/* Thème sombre : surcharge les couleurs de index.html sans les modifier. */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #131c2e;
+  --border: #334155;
+  --text: #e2e8f0;
+  --muted: #a8b5c8;
+
+  --c-cl-bg: #1e1b4b;    --c-cl-tx: #c7d2fe;
+  --c-rpg-bg: #172554;   --c-rpg-tx: #bfdbfe;
+  --c-pf-bg: #052e16;    --c-pf-tx: #bbf7d0;
+  --c-lf-bg: #083344;    --c-lf-tx: #a5f3fc;
+  --c-dspf-bg: #431407;  --c-dspf-tx: #fed7aa;
+  --c-prtf-bg: #3b0764;  --c-prtf-tx: #e9d5ff;
+  --c-dta-bg: #422006;   --c-dta-tx: #fef08a;
+  --c-sys-bg: #1e293b;   --c-sys-tx: #cbd5e1;
+}
+
+/* Surfaces */
+:root[data-theme="dark"] .legend-bar,
+:root[data-theme="dark"] .segmented button,
+:root[data-theme="dark"] #drawer,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .obj-link { background: var(--surface); }
+
+:root[data-theme="dark"] .segmented button.active { background: #2563eb; color: #fff; }
+
+:root[data-theme="dark"] .tree-card-head,
+:root[data-theme="dark"] .drawer-head,
+:root[data-theme="dark"] .drawer-tabs,
+:root[data-theme="dark"] .modal-foot,
+:root[data-theme="dark"] table.fields th,
+:root[data-theme="dark"] table.fields tr.fmt-row td,
+:root[data-theme="dark"] .block .src,
+:root[data-theme="dark"] .domain-count { background: #1b263b; }
+
+:root[data-theme="dark"] .tree-card-head:hover,
+:root[data-theme="dark"] .obj-link:hover { background: #24324c; }
+
+/* Champs de saisie */
+:root[data-theme="dark"] input[type=text],
+:root[data-theme="dark"] input[type=password],
+:root[data-theme="dark"] input[type=number],
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: #0b1120;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* Bordures */
+:root[data-theme="dark"] .tree-card-head,
+:root[data-theme="dark"] .drawer-head,
+:root[data-theme="dark"] .drawer-tabs,
+:root[data-theme="dark"] .modal-foot,
+:root[data-theme="dark"] .obj-link,
+:root[data-theme="dark"] .domain-header,
+:root[data-theme="dark"] table.fields th,
+:root[data-theme="dark"] table.fields td { border-color: var(--border); }
+:root[data-theme="dark"] .obj-link:hover,
+:root[data-theme="dark"] .tree-card.highlight-card { border-color: #3b82f6; }
+
+/* Textes */
+:root[data-theme="dark"] .domain-header h2,
+:root[data-theme="dark"] .domain-count,
+:root[data-theme="dark"] table.fields th,
+:root[data-theme="dark"] table.fields tr.fmt-row td,
+:root[data-theme="dark"] .form-row label,
+:root[data-theme="dark"] .check-row,
+:root[data-theme="dark"] .drawer-close:hover { color: var(--text); }
+:root[data-theme="dark"] .tree-card-meta,
+:root[data-theme="dark"] .obj-link .usg,
+:root[data-theme="dark"] table.fields td.n,
+:root[data-theme="dark"] .sqlname,
+:root[data-theme="dark"] .field-text .head,
+:root[data-theme="dark"] .drawer-close { color: var(--muted); }
+:root[data-theme="dark"] .drawer-tabs button.active,
+:root[data-theme="dark"] .tree-card-title .card-name:hover { color: #93c5fd; }
+:root[data-theme="dark"] .drawer-also,
+:root[data-theme="dark"] .warn-line,
+:root[data-theme="dark"] table.fields tr.is-key td.name { color: #fbbf24; }
+:root[data-theme="dark"] .err-line { color: #fca5a5; }
+
+/* Bandeaux et boutons clairs */
+:root[data-theme="dark"] .notice,
+:root[data-theme="dark"] .mock-banner { background: #3a2a06; border-color: #a16207; color: #fde68a; }
+:root[data-theme="dark"] .mock-banner code { background: #57400a; }
+:root[data-theme="dark"] .active-filter-banner { background: #172554; border-color: #3b82f6; color: #bfdbfe; }
+:root[data-theme="dark"] .modal-error { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+:root[data-theme="dark"] .btn.light { background: #1e293b; color: #e2e8f0; border-color: #475569; }
+:root[data-theme="dark"] .btn.light:hover { background: #334155; }
+:root[data-theme="dark"] #tooltip { border: 1px solid #475569; }
+
+/* Schémas SVG : les couleurs claires sont posées en attributs par le script */
+:root[data-theme="dark"] .node-rect[fill="#eef2ff"] { fill: var(--c-cl-bg); }
+:root[data-theme="dark"] .node-rect[fill="#eff6ff"] { fill: var(--c-rpg-bg); }
+:root[data-theme="dark"] .node-rect[fill="#f0fdf4"] { fill: var(--c-pf-bg); }
+:root[data-theme="dark"] .node-rect[fill="#ecfeff"] { fill: var(--c-lf-bg); }
+:root[data-theme="dark"] .node-rect[fill="#fff7ed"] { fill: var(--c-dspf-bg); }
+:root[data-theme="dark"] .node-rect[fill="#faf5ff"] { fill: var(--c-prtf-bg); }
+:root[data-theme="dark"] .node-rect[fill="#fefce8"] { fill: var(--c-dta-bg); }
+:root[data-theme="dark"] .node-rect[fill="#f8fafc"] { fill: var(--c-sys-bg); }
+:root[data-theme="dark"] .node-group text[fill="#312e81"] { fill: var(--c-cl-tx); }
+:root[data-theme="dark"] .node-group text[fill="#1e3a8a"] { fill: var(--c-rpg-tx); }
+:root[data-theme="dark"] .node-group text[fill="#14532d"] { fill: var(--c-pf-tx); }
+:root[data-theme="dark"] .node-group text[fill="#164e63"] { fill: var(--c-lf-tx); }
+:root[data-theme="dark"] .node-group text[fill="#7c2d12"] { fill: var(--c-dspf-tx); }
+:root[data-theme="dark"] .node-group text[fill="#581c87"] { fill: var(--c-prtf-tx); }
+:root[data-theme="dark"] .node-group text[fill="#713f12"] { fill: var(--c-dta-tx); }
+:root[data-theme="dark"] .node-group text[fill="#334155"] { fill: var(--c-sys-tx); }
+:root[data-theme="dark"] .node-group:hover .node-rect { filter: brightness(1.25); }
+:root[data-theme="dark"] rect.edge-label { fill: var(--surface); }
+:root[data-theme="dark"] text.edge-label,
+:root[data-theme="dark"] .edge-path { filter: brightness(1.45); }
+/* Légende des usages et liens colorés en ligne */
+:root[data-theme="dark"] .usage-legend span[style] { filter: brightness(1.5); }
+
+/* Liens wiki */
+:root[data-theme="dark"] a.wiki-link { color: #93c5fd; }
+:root[data-theme="dark"] .wiki-block a.wiki-link { background: #1e3a8a; color: #dbeafe; }
+
+/* L'impression reste claire */
+@media print {
+  :root[data-theme="dark"] { filter: invert(1) hue-rotate(180deg); }
+}

@@ -24,6 +24,11 @@ npm run mock     # même interface avec un jeu de données fictif, sans IBM i
 En mode simulé, le mot de passe `bad` simule un refus de connexion et un hôte contenant
 `unreachable` simule un hôte injoignable.
 
+## Thème sombre
+
+Le bouton « Thème sombre / Thème clair » de l'en-tête bascule l'affichage. Sans choix, le thème suit le réglage
+du système. Les couleurs sont dans `public/theme-dark.css`.
+
 ## Données
 
 * Les scans sont mis en cache dans `cache/` (sans identifiants). Cochez « Forcer le rafraîchissement » pour relancer.

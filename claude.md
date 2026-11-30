@@ -19,7 +19,7 @@ L'application ne doit contenir **aucune règle propre à une application cliente
 
 ## 2. Stack technique et prérequis
 
-* **Runtime :** Node.js ≥ 24.15 (exigé par `node-jt400` 8.x)
+* **Runtime :** Node.js 26 LTS (`.node-version`) ; `node-jt400` 8.x, dont le module natif `java` est autorisé dans `allowScripts` du `package.json` (npm 11)
 * **Java :** JDK 11+ avec `JAVA_HOME` défini **au moment du `npm install`** (le module natif `java` a besoin de `jni.h`). Sur macOS : `export JAVA_HOME=$(/usr/libexec/java_home)`.
 * **Backend :** Express.js
 * **Connecteur IBM i :** `node-jt400` (embarque `jt400.jar`)

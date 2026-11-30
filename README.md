@@ -6,7 +6,7 @@ La spécification complète est dans `claude.md`.
 
 ## Installation
 
-Prérequis : Node.js ≥ 24.15 et un JDK 11+.
+Prérequis : Node.js 26 (voir `.node-version`, utilisé automatiquement par fnm) et un JDK 11+.
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home)   # macOS ; nécessaire pour compiler le pont Java

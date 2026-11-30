@@ -32,11 +32,32 @@ function firstLine(s) {
   return String(s || '').split('\n')[0].slice(0, 300);
 }
 
+/**
+ * Réduit un message d'erreur du pont Java (trace complète) à ses lignes utiles :
+ * « Error running static method\njava.sql.SQLException: X\n\tat …\nCaused by: java.net.ConnectException: Y »
+ * devient « X — Y ».
+ */
+function summarizeJavaMessage(text) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    if (!line || /^at\s/.test(line) || /^\.\.\. \d+ more$/.test(line)) continue;
+    if (/^Error running (static |instance )?method/i.test(line)) continue;
+    const clean = line.replace(/^(Caused by:\s*)?([\w$]+\.)*[\w$]+(Exception|Error):\s*/, '').trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out.join(' — ');
+}
+
 function errorText(err) {
   if (!err) return '';
-  const parts = [err.message];
-  if (err.cause && err.cause.message && err.cause.message !== err.message) parts.push(err.cause.message);
-  return parts.filter(Boolean).join(' | ');
+  const parts = [summarizeJavaMessage(err.message)];
+  const causeMsg = err.cause && typeof err.cause.message === 'string' ? summarizeJavaMessage(err.cause.message) : '';
+  if (causeMsg && !parts[0].includes(causeMsg)) parts.push(causeMsg);
+  return parts.filter(Boolean).join(' | ') || String(err.message || err);
 }
 
 /** Extrait le premier identifiant de message IBM i (CPF1234, SQL0204…) d'une erreur. */
@@ -52,17 +73,18 @@ function messageId(err) {
 /** Convertit une erreur JDBC / Java en AppError lisible. */
 function toAppError(err, context) {
   if (err instanceof AppError) return err;
-  const text = errorText(err);
-  const low = text.toLowerCase();
+  const text = errorText(err);  // affiché
+  // Détection sur le texte brut : il garde les noms d'exceptions Java (UnknownHostException…)
+  const low = `${err && err.message} ${err && err.cause && err.cause.message} ${text}`.toLowerCase();
   const prefix = context ? context + ' : ' : '';
 
   if (/password|mot de passe|cpf2234|cpf22e2|cpf22e3|cpf22e4|cpf22e5|user id is not known|user profile .*disabled|profil.*désactivé|not authorized to sign/i.test(text)) {
     return new AppError('AUTH_FAILED', 'Connexion refusée par l\'IBM i (profil ou mot de passe incorrect, expiré ou désactivé). ' + firstLine(text));
   }
-  if (/unknownhost|connection refused|connect timed out|no route to host|communications error|network is unreachable|connectexception|sockettimeout|host .* not found/i.test(low)) {
+  if (/unknownhost|connection refused|connect timed out|no route to host|communications error|network is unreachable|connectexception|sockettimeout|host .* not found|cannot establish the connection/i.test(low)) {
     return new AppError('HOST_UNREACHABLE', 'Impossible de joindre l\'hôte IBM i (adresse, réseau/VPN ou serveurs hôtes arrêtés). ' + firstLine(text));
   }
-  if (/jvm|libjvm|jni|java\.lang\.|could not find java|nodejavabridge/i.test(low) && !/sql/i.test(low)) {
+  if (/libjvm|could not (find|create) (java|the java virtual machine|jvm)|nodejavabridge|unsatisfiedlinkerror|java_home|noclassdeffounderror/i.test(low)) {
     return new AppError('JAVA_MISSING', 'Erreur du pont Java : ' + firstLine(text));
   }
   return new AppError('IBMI_ERROR', prefix + firstLine(text));

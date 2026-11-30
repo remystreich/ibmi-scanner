@@ -88,6 +88,8 @@ app.post('/api/fields', wrap(async (req, res) => {
   res.json(result);
 }));
 
+require('./addons/wiki-links')(app);
+
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Route inconnue', code: 'NOT_FOUND' });
 });

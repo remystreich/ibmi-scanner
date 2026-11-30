@@ -24,6 +24,19 @@ npm run mock     # même interface avec un jeu de données fictif, sans IBM i
 En mode simulé, le mot de passe `bad` simule un refus de connexion et un hôte contenant
 `unreachable` simule un hôte injoignable.
 
+## Module « Liens wiki »
+
+L'interface renvoie à la volée vers les pages du dépôt [wiki-ibm](https://github.com/dylan-bialade/wiki-ibm),
+après un scan comme après l'import d'un JSON :
+
+* le tiroir d'un objet affiche « Documentation (wiki) » selon son type réel (RPG, RPGLE, CLP, PF, PRTF…) ;
+* les termes reconnus dans les descriptions et les libellés de champs deviennent cliquables.
+
+Les types et les termes se règlent dans `addons/wiki-links/public/terms.json` (recharger la page ensuite).
+Ils désignent les pages par des identifiants stables : le chemin actuel vient du registre `liens.json` du wiki,
+lu sur GitHub au chargement de la page (aucune donnée du scan n'est envoyée). Hors-ligne, la copie
+`addons/wiki-links/public/liens.json` est utilisée.
+
 ## Thème sombre
 
 Le bouton « Thème sombre / Thème clair » de l'en-tête bascule l'affichage. Sans choix, le thème suit le réglage

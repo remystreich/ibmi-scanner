@@ -42,6 +42,18 @@ lu sur GitHub au chargement de la page (aucune donnée du scan n'est envoyée). 
 Le bouton « Thème sombre / Thème clair » de l'en-tête bascule l'affichage. Sans choix, le thème suit le réglage
 du système. Les couleurs sont dans `public/theme-dark.css`.
 
+## Consultation du code (lecture seule)
+
+L'onglet « Code » du tiroir affiche le membre source d'un objet, lu en direct sur l'IBM i (connexion requise ;
+le JSON exporté ne contient aucun source, et rien n'est écrit sur le disque).
+
+* Le membre est lu par un alias temporaire dans `QTEMP` ; aucune instruction n'écrit dans le source.
+* Pour un programme ILE sans emplacement de source dans le scan, il est recherché dans
+  `QSYS2.BOUND_MODULE_INFO` ; sinon, saisissez bibliothèque, fichier et membre.
+* Un nom d'objet du scan ouvre cet objet, un mot-clé connu renvoie au wiki
+  (`addons/source-viewer/public/keywords.json`), un autre mot surligne ses occurrences.
+* Tests : `node --test addons/source-viewer/source-viewer.test.js`
+
 ## Données
 
 * Les scans sont mis en cache dans `cache/` (sans identifiants). Cochez « Forcer le rafraîchissement » pour relancer.

@@ -89,6 +89,7 @@ app.post('/api/fields', wrap(async (req, res) => {
 }));
 
 require('./addons/wiki-links')(app);
+require('./addons/source-viewer')(app, client);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Route inconnue', code: 'NOT_FOUND' });

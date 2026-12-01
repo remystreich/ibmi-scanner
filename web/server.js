@@ -105,6 +105,10 @@ app.post('/api/modules', wrap(async (req, res) => {
   res.json(result);
 }));
 
+require('./addons/wiki-links')(app);
+require('./addons/source-viewer')(app, client);
+require('./addons/ai-assistant')(app);
+
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Route inconnue', code: 'NOT_FOUND' });
 });

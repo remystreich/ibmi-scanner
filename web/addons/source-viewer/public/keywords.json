@@ -1,0 +1,70 @@
+{
+  "keywords": [
+    {
+      "page": "formation-sql-embarque",
+      "words": [
+        "EXEC",
+        "SQLCODE",
+        "SQLSTATE",
+        "SQLSTT"
+      ]
+    },
+    {
+      "page": "fiche-cycle-sous-routines",
+      "words": [
+        "BEGSR",
+        "ENDSR",
+        "EXSR"
+      ]
+    },
+    {
+      "page": "fiche-rpg",
+      "words": [
+        "CHAIN",
+        "SETLL",
+        "SETGT",
+        "READE",
+        "READP",
+        "READPE",
+        "KLIST",
+        "KFLD",
+        "EXFMT",
+        "XFOOT",
+        "MOVEA",
+        "DCL-F",
+        "DCL-S",
+        "DCL-DS",
+        "DCL-PROC",
+        "DCL-PR",
+        "DCL-PI",
+        "CTL-OPT"
+      ]
+    },
+    {
+      "page": "fiche-reference-systeme",
+      "words": [
+        "MONMSG",
+        "SNDPGMMSG",
+        "RCVMSG",
+        "CHGVAR",
+        "RTVJOBA",
+        "RTVDTAARA",
+        "CHGDTAARA",
+        "OVRDBF",
+        "DLTOVR",
+        "OPNQRYF",
+        "SBMJOB",
+        "DCLF",
+        "SNDRCVF"
+      ]
+    },
+    {
+      "page": "fiche-impression",
+      "words": [
+        "OVRPRTF",
+        "PRTCTL",
+        "OFLIND"
+      ]
+    }
+  ]
+}

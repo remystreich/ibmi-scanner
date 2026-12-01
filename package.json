@@ -12,6 +12,7 @@
     "start": "node web/server.js",
     "mock": "IBMI_MOCK=1 node web/server.js",
     "test": "npm run vscode:build && node --test vscode/test/",
+    "test:web": "node --test web/addons/source-viewer/source-viewer.test.js web/addons/ai-assistant/ai-assistant.test.js web/addons/ai-assistant/signalement.test.js",
     "vscode:build": "npm --workspace vscode run build",
     "vscode:package": "npm --workspace vscode run package",
     "vscode:harness": "npm run vscode:build && node vscode/test/harness.js"

@@ -572,6 +572,10 @@
     #drawer, .modal-backdrop { display: none !important; }
   }
 </style>
+<!-- web-addons -->
+<link rel="stylesheet" href="/source-viewer/viewer.css">
+<link rel="stylesheet" href="/ai-assistant/assistant.css">
+<!-- /web-addons -->
 </head>
 <body>
 
@@ -669,6 +673,9 @@
   <div class="drawer-tabs" id="drawerTabs">
     <button data-tab="props" class="active">Propriétés</button>
     <button data-tab="fields">Structure / Champs</button>
+    <!-- web-addons -->
+    <button data-tab="code">Code</button>
+    <!-- /web-addons -->
   </div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
@@ -1698,6 +1705,7 @@ function renderDrawer() {
 
   const body = document.getElementById('drawerBody');
   if (state.drawer.tab === 'fields') renderFieldsTab(body, o);
+  else if (state.drawer.tab === 'code' && window.renderCodeTab) window.renderCodeTab(body, o);
   else renderPropsTab(body, o);
 }
 
@@ -2392,5 +2400,11 @@ function handleHostEvent(m) {
   if (!dataset && !serverConfig.offline && !(IN_VSCODE && serverConfig.pendingScan)) openConnModal();
 })();
 </script>
+<!-- web-addons -->
+<script src="/wiki-links/wiki-map.js"></script>
+<script src="/wiki-links/wiki-links.js"></script>
+<script src="/source-viewer/viewer.js"></script>
+<script src="/ai-assistant/assistant.js"></script>
+<!-- /web-addons -->
 </body>
 </html>

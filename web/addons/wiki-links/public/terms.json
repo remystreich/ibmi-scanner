@@ -1,0 +1,234 @@
+{
+  "terms": [
+    {
+      "page": "formation-rpg3",
+      "words": [
+        "fichier RPG III",
+        "fichier RPG3",
+        "RPG III",
+        "RPG3",
+        "RPG 3",
+        "RPG/400"
+      ]
+    },
+    {
+      "page": "formation-rpg4",
+      "words": [
+        "RPG IV",
+        "RPG4",
+        "RPG 4",
+        "RPG ILE",
+        "ILE RPG",
+        "RPGLE"
+      ]
+    },
+    {
+      "page": "formation-rpg-free",
+      "words": [
+        "RPG full free",
+        "full free",
+        "RPG free"
+      ]
+    },
+    {
+      "page": "formation-sql-embarque",
+      "words": [
+        "SQL embarqué",
+        "SQL embarque",
+        "SQLRPGLE",
+        "CRTSQLRPGI"
+      ]
+    },
+    {
+      "page": "formation-sql",
+      "words": [
+        "SQL"
+      ],
+      "caseSensitive": true
+    },
+    {
+      "page": "formation-cl",
+      "words": [
+        "CL",
+        "CLLE",
+        "CLP"
+      ],
+      "caseSensitive": true
+    },
+    {
+      "page": "formation-db2",
+      "words": [
+        "DB2 for i",
+        "DB2",
+        "fichier physique",
+        "fichiers physiques",
+        "fichier logique",
+        "fichiers logiques"
+      ]
+    },
+    {
+      "page": "formation-ile",
+      "words": [
+        "ILE"
+      ],
+      "caseSensitive": true
+    },
+    {
+      "page": "formation-ile",
+      "words": [
+        "programme de service",
+        "programmes de service",
+        "SRVPGM"
+      ]
+    },
+    {
+      "page": "formation-modernisation",
+      "words": [
+        "modernisation"
+      ]
+    },
+    {
+      "page": "formation-web-services",
+      "words": [
+        "web services",
+        "web service",
+        "services web",
+        "service web"
+      ]
+    },
+    {
+      "page": "guide-cycle-rpg",
+      "words": [
+        "cycle RPG",
+        "cycle GAP"
+      ]
+    },
+    {
+      "page": "fiche-impression",
+      "words": [
+        "fichier imprimante",
+        "fichiers imprimante",
+        "PRTF",
+        "spool",
+        "spools",
+        "OUTQ"
+      ]
+    }
+  ],
+  "types": {
+    "RPG": [
+      {
+        "label": "RPG III",
+        "page": "formation-rpg3"
+      }
+    ],
+    "RPGLE": [
+      {
+        "label": "RPG IV",
+        "page": "formation-rpg4"
+      },
+      {
+        "label": "Full free",
+        "page": "formation-rpg-free"
+      }
+    ],
+    "SQLRPGLE": [
+      {
+        "label": "SQL embarqué",
+        "page": "formation-sql-embarque"
+      },
+      {
+        "label": "RPG IV",
+        "page": "formation-rpg4"
+      }
+    ],
+    "CLP": [
+      {
+        "label": "Langage CL",
+        "page": "formation-cl"
+      }
+    ],
+    "CLLE": [
+      {
+        "label": "Langage CL",
+        "page": "formation-cl"
+      }
+    ],
+    "*CMD": [
+      {
+        "label": "Langage CL",
+        "page": "formation-cl"
+      }
+    ],
+    "CLE": [
+      {
+        "label": "ILE",
+        "page": "formation-ile"
+      }
+    ],
+    "CPPLE": [
+      {
+        "label": "ILE",
+        "page": "formation-ile"
+      }
+    ],
+    "*SRVPGM": [
+      {
+        "label": "ILE",
+        "page": "formation-ile"
+      }
+    ],
+    "PF": [
+      {
+        "label": "DB2 for i",
+        "page": "formation-db2"
+      }
+    ],
+    "LF": [
+      {
+        "label": "DB2 for i",
+        "page": "formation-db2"
+      }
+    ],
+    "TABLE": [
+      {
+        "label": "SQL",
+        "page": "formation-sql"
+      },
+      {
+        "label": "DB2 for i",
+        "page": "formation-db2"
+      }
+    ],
+    "VIEW": [
+      {
+        "label": "SQL",
+        "page": "formation-sql"
+      }
+    ],
+    "INDEX": [
+      {
+        "label": "SQL",
+        "page": "formation-sql"
+      }
+    ],
+    "DSPF": [
+      {
+        "label": "Sous-fichiers",
+        "page": "fiche-sous-fichiers"
+      }
+    ],
+    "PRTF": [
+      {
+        "label": "Impression",
+        "page": "fiche-impression"
+      }
+    ],
+    "*DTAARA": [
+      {
+        "label": "Zones de données",
+        "page": "fiche-zones-de-donnees"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "liens": {
+    "formation-db2": { "page": "docs/formation/02-db2-for-i.md" },
+    "formation-cl": { "page": "docs/formation/04-langage-de-controle-cl.md" },
+    "formation-sql": { "page": "docs/formation/05-sql.md" },
+    "formation-rpg3": { "page": "docs/formation/06-rpg-iii.md" },
+    "formation-rpg4": { "page": "docs/formation/07-rpg-iv.md" },
+    "formation-rpg-free": { "page": "docs/formation/08-rpg-free.md" },
+    "formation-sql-embarque": { "page": "docs/formation/09-sql-embarque.md" },
+    "formation-ile": { "page": "docs/formation/10-ile.md" },
+    "formation-modernisation": { "page": "docs/formation/11-modernisation-et-maintenance.md" },
+    "formation-web-services": { "page": "docs/formation/13-web-services-et-api.md" },
+    "fiche-reference-systeme": { "page": "docs/cheatsheets/02-reference-systeme.md" },
+    "fiche-rpg": { "page": "docs/cheatsheets/03-rpg-par-version.md" },
+    "fiche-sous-fichiers": { "page": "docs/cheatsheets/03-rpg-par-version.md", "ancre": "sous-fichiers--source" },
+    "fiche-zones-de-donnees": { "page": "docs/cheatsheets/03-rpg-par-version.md", "ancre": "zones-de-données--source" },
+    "fiche-cycle-sous-routines": { "page": "docs/cheatsheets/06-cycle-rpg-et-sous-routines.md" },
+    "fiche-impression": { "page": "docs/cheatsheets/08-impression-et-printer-ibm-i.md" },
+    "guide-cycle-rpg": { "page": "docs/guides/CYCLE-RPG.md" }
+  }
+}

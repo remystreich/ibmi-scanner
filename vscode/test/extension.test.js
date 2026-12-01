@@ -106,6 +106,33 @@ test('ouvrir le source : chemin Code for IBM i LIB/FICHIER/MEMBRE.TYPE', async (
   await assert.rejects(request(panel, '/api/openSource', { library: 'A/B', file: 'X', member: 'Y' }), { code: 'BAD_REQUEST' });
 });
 
+test('programmes ILE : source par module (BOUND_MODULE_INFO), membre ou fichier IFS', async () => {
+  const { host, panel } = await setup();
+  const scan = await request(panel, '/api/scan', { libraries: ['APPPGM'], forceRefresh: true });
+  assert.strictEqual(scan.objectsMeta.ORD100['*PGM'].sourceMember, '', 'pas de source au niveau du programme ILE');
+  assert.strictEqual(scan.objectsMeta.INV200CL['*PGM'].sourceMember, 'INV200CL', 'le programme OPM garde sa source');
+
+  const srv = await request(panel, '/api/modules', { library: 'APPPGM', program: 'DATEUTIL', objectType: '*SRVPGM' });
+  assert.deepStrictEqual(srv.modules.map(m => m.module), ['DATEUTIL', 'DATECVT', 'DATEHOL']);
+  const sql = host.log.find(l => l.sql && /BOUND_MODULE_INFO/.test(l.sql));
+  assert.deepStrictEqual(sql.bindings, ['APPPGM', 'DATEUTIL', '*SRVPGM'], 'requête paramétrée');
+
+  const ord = await request(panel, '/api/modules', { library: 'APPPGM', program: 'ORD100', objectType: '*PGM' });
+  assert.strictEqual(ord.modules.length, 1, 'module généré par le compilateur filtré');
+  const md = ord.modules[0];
+  const opened = await request(panel, '/api/openSource', { library: md.sourceLibrary, file: md.sourceFile, member: md.sourceMember, objAttribute: md.attribute });
+  assert.strictEqual(opened.path, 'APPPGMSRC/QRPGLESRC/ORD100.SQLRPGLE');
+
+  const stk = await request(panel, '/api/modules', { library: 'APPPGM', program: 'STK400', objectType: '*PGM' });
+  assert.strictEqual(stk.modules[0].streamFile, '/home/dev/app/qrpglesrc/stk400.rpgle');
+  await request(panel, '/api/openSource', { streamFile: stk.modules[0].streamFile });
+  assert.ok(host.log.some(l => l.openEditable === '/home/dev/app/qrpglesrc/stk400.rpgle'));
+
+  await assert.rejects(request(panel, '/api/openSource', { streamFile: '/home/../etc/passwd' }), { code: 'BAD_REQUEST' });
+  await assert.rejects(request(panel, '/api/modules', { library: 'APPPGM', program: 'X', objectType: '*FILE' }), { code: 'BAD_REQUEST' });
+  await assert.rejects(request(panel, '/api/modules', { library: 'APP PGM', program: 'X', objectType: '*PGM' }), { code: 'BAD_REQUEST' });
+});
+
 test('sans connexion Code for IBM i : erreur NOT_CONNECTED, puis événement à la connexion', async () => {
   const { host, panel } = await setup({ connected: false });
   const cfg = await request(panel, '/api/config');

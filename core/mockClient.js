@@ -295,6 +295,47 @@ function accpRows(lib, file) {
   }));
 }
 
+// Programmes ILE : DSPOBJD ne donne pas de source, elle est enregistrée par module
+const ILE_ATTRIBUTES = ['RPGLE', 'SQLRPGLE', 'CBLLE', 'SQLCBLLE', 'CLLE', 'CLE'];
+function isIle(type, attr) {
+  return type === '*SRVPGM' || (type === '*PGM' && ILE_ATTRIBUTES.includes(attr));
+}
+
+function sourceFileFor(attr) {
+  if (attr.startsWith('CL')) return 'QCLSRC';
+  if (['PF', 'LF', 'DSPF', 'PRTF'].includes(attr)) return 'QDDSSRC';
+  return attr.includes('CBL') ? 'QCBLLESRC' : 'QRPGLESRC';
+}
+
+function sourceLibraryFor(lib) {
+  return lib.replace(/PTF$/, 'PGM') + 'SRC'.slice(0, Math.max(0, 10 - lib.length));
+}
+
+// Modules particuliers (les autres programmes ILE ont un module unique du même nom)
+const MODULES = {
+  'APPPGM/DATEUTIL': [
+    { module: 'DATEUTIL', attr: 'RPGLE' },
+    { module: 'DATECVT', attr: 'RPGLE' },
+    { module: 'DATEHOL', attr: 'SQLRPGLE' }
+  ],
+  'APPPGM/STK400': [{ module: 'STK400', attr: 'RPGLE', stmf: '/home/dev/app/qrpglesrc/stk400.rpgle' }]
+};
+
+function boundModuleRows(lib, pgm, objType) {
+  const obj = (libObjects(lib) || []).find(o => o[0] === pgm && o[1] === objType);
+  if (!obj || !isIle(obj[1], obj[2])) return [];
+  const mods = MODULES[`${lib}/${pgm}`] || [{ module: pgm, attr: obj[2] }];
+  const rows = mods.map(m => ({
+    MODLIB: 'QTEMP', MODNAME: m.module, MODATTR: m.attr,
+    SRCLIB: m.stmf ? null : sourceLibraryFor(lib), SRCFILE: m.stmf ? null : sourceFileFor(m.attr),
+    SRCMBR: m.stmf ? null : m.module, SRCSTMF: m.stmf || null,
+    SRCCHG: '2026-10-21 15:42:10'
+  }));
+  // Module généré par le compilateur, sans langage ni source (filtré par l'application)
+  if (obj[2] === 'SQLRPGLE') rows.push({ MODLIB: 'QTEMP', MODNAME: 'Q_GEN_MOD', MODATTR: null, SRCLIB: null, SRCFILE: null, SRCMBR: null, SRCSTMF: null, SRCCHG: null });
+  return rows;
+}
+
 function objStatRows(lib) {
   return libObjects(lib).map(([name, type, attr, sqlType, text, size], i) => ({
     OBJNAME: name, OBJTYPE: type, OBJATTRIBUTE: attr, SQL_OBJECT_TYPE: sqlType, OBJTEXT: text,
@@ -303,10 +344,14 @@ function objStatRows(lib) {
     CHANGE_TIMESTAMP: `2026-0${(i % 9) + 1}-0${(i % 9) + 1} 16:4${i % 9}:12`,
     LAST_USED_TIMESTAMP: i % 5 === 4 ? null : `2026-11-${10 + (i % 19)} 08:1${i % 9}:00`,
     DAYS_USED_COUNT: (i * 37) % 400,
-    SOURCE_FILE: type === '*DTAARA' ? '' : (attr.startsWith('CL') ? 'QCLSRC' : (['PF', 'LF', 'DSPF', 'PRTF'].includes(attr) ? 'QDDSSRC' : (attr.includes('CBL') ? 'QCBLLESRC' : 'QRPGLESRC'))),
-    SOURCE_LIBRARY: type === '*DTAARA' ? '' : lib.replace(/PTF$/, 'PGM') + 'SRC'.slice(0, Math.max(0, 10 - lib.length)),
-    SOURCE_MEMBER: type === '*DTAARA' ? '' : name
+    SOURCE_FILE: noSource(type, attr) ? '' : sourceFileFor(attr),
+    SOURCE_LIBRARY: noSource(type, attr) ? '' : sourceLibraryFor(lib),
+    SOURCE_MEMBER: noSource(type, attr) ? '' : name
   }));
+}
+
+function noSource(type, attr) {
+  return type === '*DTAARA' || isIle(type, attr);
 }
 
 function createMockConnection() {
@@ -381,8 +426,11 @@ function createMockConnection() {
         }));
       }
       if (/SYSCOLUMNS2/.test(sql)) return [];
+      if (/BOUND_MODULE_INFO/.test(sql)) return boundModuleRows(params[0], params[1], params[2]);
       if (/SYSPARTITIONSTAT/.test(sql)) {
         // Membres sources fictifs : même nom que l'objet, type = attribut de l'objet
+        const mod = Object.values(MODULES).flat().find(m => m.module === params[2]);
+        if (mod) return [{ SOURCE_TYPE: mod.attr }];
         const obj = Object.values(OBJECTS).flat().find(o => o[0] === params[2] && o[1] !== '*DTAARA');
         return obj ? [{ SOURCE_TYPE: obj[2] }] : [];
       }

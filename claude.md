@@ -43,7 +43,7 @@ ibmi_analyser/
 │   ├── cache.js               # Cache disque des scans
 │   ├── scanner.js             # DSPPGMREF + OBJECT_STATISTICS + BOUND_SRVPGM_INFO + DSPDBR
 │   ├── inspector.js           # DSPFFD + DSPFD *ACCPTH (+ repli SYSCOLUMNS2)
-│   ├── sources.js             # Membre source d'un objet (type via SYSPARTITIONSTAT)
+│   ├── sources.js             # Source d'un objet : membre (SYSPARTITIONSTAT), modules ILE (BOUND_MODULE_INFO)
 │   └── mockClient.js          # Jeu de données simulé
 ├── ui/
 │   └── index.html             # Interface commune (navigateur ou panneau VS Code)
@@ -182,6 +182,24 @@ Toutes les erreurs : `{ "error": "<message lisible>", "code": "<CODE>" }` avec c
 }
 ```
 
+### 4.3. `POST /api/modules` — Source des programmes ILE
+
+Pour un programme ou programme de service ILE, `OBJECT_STATISTICS` ne donne pas de source : elle est enregistrée **par module**. Lecture à la demande (ouverture du tiroir), jamais pendant le scan :
+
+```sql
+SELECT TRIM(BOUND_MODULE_LIBRARY) AS MODLIB, TRIM(BOUND_MODULE) AS MODNAME, TRIM(MODULE_ATTRIBUTE) AS MODATTR,
+       TRIM(SOURCE_FILE_LIBRARY) AS SRCLIB, TRIM(SOURCE_FILE) AS SRCFILE, TRIM(SOURCE_FILE_MEMBER) AS SRCMBR,
+       SOURCE_STREAM_FILE_PATH AS SRCSTMF,
+       VARCHAR_FORMAT(SOURCE_CHANGE_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') AS SRCCHG
+FROM QSYS2.BOUND_MODULE_INFO
+WHERE PROGRAM_LIBRARY = ? AND PROGRAM_NAME = ? AND OBJECT_TYPE = ?
+```
+
+* Entrée `{ sessionId, library, program, objectType }` (`*PGM` ou `*SRVPGM`, noms validés).
+* Réponse `{ library, program, objectType, modules: [ { library, module, attribute, sourceLibrary, sourceFile, sourceMember, streamFile, sourceChanged } ], warning? }`.
+* Les modules sans langage ni source (générés par le système) sont ignorés. Un chemin `/QSYS.LIB/…` est traité comme un membre (colonnes `SOURCE_FILE*`) ; tout autre chemin est un fichier de l'IFS (`streamFile`).
+* Une erreur de la vue devient `warning` (non fatale).
+
 ---
 
 ## 5. Frontend (`ui/index.html`)
@@ -193,6 +211,7 @@ Reprise du design et du rendu SVG de la démo, **généralisée** :
 * **Importer / Exporter un JSON** (mode hors-ligne) : l'import accepte la réponse complète de `/api/scan` ou un tableau brut de lignes DSPPGMREF (classification alors limitée).
 * **Filtres** : vue Programmes / Fichiers, filtre par bibliothèque, recherche, types (légende), masquer `*FILE/*ALL/*VARIABLE`, déplier les sous-programmes, **compacter les utilitaires** appelés par ≥ N programmes (N réglable), **liste d'objets masqués** saisie par l'utilisateur (mémorisée en `localStorage`).
 * **Sections (vue Programmes)** : « Points d'entrée » (programmes non appelés), « Programmes appelés et programmes de service » (repliées par défaut). **Vue Fichiers** : PF, LF, DSPF, PRTF, zones de données, programmes de service → appelants.
+* **Thème clair / sombre** : bouton de l'en-tête (automatique → clair → sombre), mémorisé dans les préférences. « Automatique » suit le thème de VS Code (classes `vscode-dark` / `vscode-light` du panneau) ou `prefers-color-scheme` dans le navigateur. Toutes les couleurs (y compris celles des nœuds et des flèches SVG) sont des variables CSS redéfinies par `html[data-theme="dark"]`.
 * **Rendu paresseux** : le SVG d'une carte n'est construit que lorsqu'elle devient visible et dépliée (volumes de plusieurs milliers de programmes).
 
 ### Classification (métadonnées d'abord)
@@ -212,7 +231,7 @@ Le badge d'un nœud affiche l'**attribut réel** (`SQLRPGLE`, `CBLLE`, `SRVPGM`�
 ### Tiroir d'inspection (droite, ~480 px, redimensionnable, refermable)
 
 Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête : nom, badge, bibliothèque réelle, texte, « existe aussi dans … ».
-* **Propriétés (DSPOBJD)** : bibliothèque, type/attribut, propriétaire, taille (Ko/Mo), création, modification, dernière utilisation, jours d'utilisation ; bloc Source `LIB/FICHIER(MEMBRE)` ; relations base de données (PF de base / LF dépendants) ; listes cliquables **Utilisé par** et **Références**.
+* **Propriétés (DSPOBJD)** : bibliothèque, type/attribut, propriétaire, taille (Ko/Mo), création, modification, dernière utilisation, jours d'utilisation ; bloc Source `LIB/FICHIER(MEMBRE)` (programmes ILE : un bloc par module lu via `/api/modules`, membre ou fichier IFS) ; relations base de données (PF de base / LF dépendants) ; listes cliquables **Utilisé par** et **Références**.
 * **Structure (DSPFFD)** pour `PF`, `LF`, `DSPF`, `PRTF` : chargement paresseux de `/api/fields` avec cache mémoire, recherche, tableau `#`, `Clé` (🔑 + A/D), `Nom`, `Type` (`PACKED(9,2)`, `CHAR(30)`), `Pos.`, `Libellé`, groupé par format si plusieurs.
 
 ---
@@ -237,6 +256,6 @@ Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête
 * **Interface :** `ui/index.html` copié dans `media/` et chargé dans un panneau webview avec une CSP à nonce (aucun gestionnaire `onclick` inline). La page détecte `acquireVsCodeApi` et remplace `fetch('/api/…')` par des messages `{ type: 'request', id, path, body }` ; l'extension répond `{ type: 'response', id, ok, data | error, code }` avec **le même contrat que l'API REST** (§ 4). Routes propres à l'extension : `/api/openSource`, `/api/saveFile` (boîte « Enregistrer sous », les webviews ne téléchargent pas), `/api/prefs` (préférences dans l'état global, jamais de mot de passe).
 * **Événements extension → page :** `config` (connexion ou déconnexion Code for IBM i), `scanLibraries` (menu contextuel).
 * **Commandes :** « Ouvrir l'explorateur de références » (palette) ; « Explorer les références (DSPPGMREF) » au clic droit sur une ou plusieurs bibliothèques du navigateur d'objets ou de la liste de bibliothèques.
-* **Ouvrir le source :** bouton du bloc Source du tiroir ; le type du membre est lu dans `QSYS2.SYSPARTITIONSTAT` (repli : attribut de l'objet), puis `code-for-ibmi.openEditable` sur `LIB/FICHIER/MEMBRE.TYPE`.
+* **Ouvrir le source :** bouton du bloc Source du tiroir (un bouton par module pour les programmes ILE) ; le type du membre est lu dans `QSYS2.SYSPARTITIONSTAT` (repli : attribut de l'objet ou du module), puis `code-for-ibmi.openEditable` sur `LIB/FICHIER/MEMBRE.TYPE`. Source dans l'IFS : `/api/openSource { streamFile }` (chemin absolu validé, sans `..`) puis `openEditable` sur ce chemin.
 * **Cache :** stockage global de l'extension (`globalStorageUri/cache`), même format que l'application web.
 * **Construction :** `npm run vscode:build` (esbuild), `npm run vscode:package` → `dist/ibmi-reference-explorer-<version>.vsix`.

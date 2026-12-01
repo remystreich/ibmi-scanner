@@ -148,7 +148,20 @@ const handlers = {
     );
   },
 
+  '/api/modules': async (b) => runOnConnection((conn) =>
+    core.listBoundModules(conn, { library: b.library, program: b.program, objectType: b.objectType })),
+
   '/api/openSource': async (b) => {
+    if (b.streamFile) {
+      // Source dans l'IFS (module ILE compilé depuis un fichier)
+      const stmf = core.streamFilePath(b.streamFile);
+      requireConnection();
+      const opened = await vscode.commands.executeCommand('code-for-ibmi.openEditable', stmf);
+      if (opened === false) {
+        throw new AppError('IBMI_ERROR', `Impossible d'ouvrir ${stmf} : fichier introuvable ou non autorisé.`);
+      }
+      return { opened: true, path: stmf };
+    }
     const member = await runOnConnection((conn) => core.resolveSourceMember(conn, {
       library: b.library, file: b.file, member: b.member, fallbackType: b.objAttribute
     }));

@@ -2,7 +2,7 @@
 
 Documentation interactive d'une base de code IBM i : arbres Programmes ↔ Fichiers (DSPPGMREF),
 métadonnées des objets (DSPOBJD), structure et clés des fichiers (DSPFFD / DSPFD), relations PF ↔ LF (DSPDBR).
-La spécification complète est dans `claude.md`.
+La spécification complète est dans `claude.md`. Évolutions prévues : `docs/specs/` (par exemple l'interface multilingue).
 
 Deux formes, même logique (`core/`) et même interface (`ui/index.html`) :
 
@@ -10,7 +10,8 @@ Deux formes, même logique (`core/`) et même interface (`ui/index.html`) :
 |---|---|---|
 | Connexion | Celle de **Code for IBM i** (aucun mot de passe saisi) | JDBC (node-jt400), formulaire de connexion |
 | Prérequis | VS Code + Code for IBM i | Node.js 26 + JDK 11+ |
-| Ouvrir le source d'un objet | Oui, dans l'éditeur | Non |
+| Ouvrir le source d'un objet | Oui, dans l'éditeur (membres et IFS, programmes ILE par module) | Non (le source est affiché) |
+| Thème | Suit VS Code (ou clair / sombre) | Suit le système (ou clair / sombre) |
 
 ## Extension VS Code
 

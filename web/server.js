@@ -95,6 +95,16 @@ app.post('/api/fields', wrap(async (req, res) => {
   res.json(result);
 }));
 
+// Modules d'un programme ILE et leur source (BOUND_MODULE_INFO)
+app.post('/api/modules', wrap(async (req, res) => {
+  const b = req.body || {};
+  const session = client.getSession(b.sessionId);
+  const result = await client.runExclusive(session, (conn) =>
+    core.listBoundModules(conn, { library: b.library, program: b.program, objectType: b.objectType })
+  );
+  res.json(result);
+}));
+
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Route inconnue', code: 'NOT_FOUND' });
 });

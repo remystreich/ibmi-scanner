@@ -64,6 +64,7 @@ function mapFfdRow(r, i) {
     dataType,
     length,
     scale: isNum ? num(r.WHFLDP) : null,
+    bytes,
     bufferPos: ibo || obo || null,
     nullable: str(r.WHNULL) === 'Y' ? 'Y' : 'N',
     heading: headings,

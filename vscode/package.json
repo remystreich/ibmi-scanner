@@ -2,7 +2,7 @@
   "name": "ibmi-reference-explorer",
   "displayName": "IBM i Reference Explorer",
   "description": "Arbres Programmes ↔ Fichiers (DSPPGMREF), métadonnées DSPOBJD, champs et clés DSPFFD / DSPFD, relations PF ↔ LF, sur la connexion Code for IBM i.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "remystreich",
   "license": "UNLICENSED",
   "private": true,

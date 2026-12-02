@@ -232,7 +232,7 @@ Le badge d'un nœud affiche l'**attribut réel** (`SQLRPGLE`, `CBLLE`, `SRVPGM`�
 
 Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête : nom, badge, bibliothèque réelle, texte, « existe aussi dans … ».
 * **Propriétés (DSPOBJD)** : bibliothèque, type/attribut, propriétaire, taille (Ko/Mo), création, modification, dernière utilisation, jours d'utilisation ; bloc Source `LIB/FICHIER(MEMBRE)` (programmes ILE : un bloc par module lu via `/api/modules`, membre ou fichier IFS) ; relations base de données (PF de base / LF dépendants) ; listes cliquables **Utilisé par** et **Références**.
-* **Structure (DSPFFD)** pour `PF`, `LF`, `DSPF`, `PRTF` : chargement paresseux de `/api/fields` avec cache mémoire, recherche, tableau `#`, `Clé` (🔑 + A/D), `Nom`, `Type` (`PACKED(9,2)`, `CHAR(30)`), `Pos.`, `Libellé`, groupé par format si plusieurs.
+* **Structure (DSPFFD)** pour `PF`, `LF`, `DSPF`, `PRTF` : chargement paresseux de `/api/fields` avec cache mémoire, recherche, tableau `#`, `Clé` (🔑 + A/D), `Nom`, `Type` (`PACKED(9,2)`, `CHAR(30)`), `Pos.`, `Libellé`, groupé par format. Chaque format a des boutons **Copier** : tableau (TSV pour un tableur), noms des zones (liste SQL) et structure RPG libre `dcl-ds … qualified template` (types issus de DSPFFD, binaires en `bindec` comme une description externe). Dans VS Code, la copie passe par `/api/clipboard` (`vscode.env.clipboard`).
 
 ---
 

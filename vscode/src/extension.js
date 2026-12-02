@@ -183,6 +183,13 @@ const handlers = {
     return { saved: true };
   },
 
+  '/api/clipboard': async (b) => {
+    const text = String(b.text == null ? '' : b.text);
+    if (text.length > 1000000) throw new AppError('BAD_REQUEST', 'Texte trop long pour le presse-papiers.');
+    await vscode.env.clipboard.writeText(text);
+    return { copied: true };
+  },
+
   '/api/prefs': async (b) => {
     const prefs = { ...(b || {}) };
     delete prefs.password;

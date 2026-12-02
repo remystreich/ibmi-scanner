@@ -89,10 +89,11 @@ function readBody(req) {
 
 let lastLogIndex = 0;
 function lastAction() {
-  const items = host.log.slice(lastLogIndex).filter(l => l.openEditable || l.error || l.warning);
+  const items = host.log.slice(lastLogIndex).filter(l => l.openEditable || l.clipboard || l.error || l.warning);
   lastLogIndex = host.log.length;
   const l = items[items.length - 1];
   if (!l) return '';
+  if (l.clipboard) return `Presse-papiers : ${l.clipboard.split('\n').length} ligne(s) — ${l.clipboard.slice(0, 60).replace(/\s+/g, ' ')}…`;
   return l.openEditable ? `Code for IBM i ouvrirait : ${l.openEditable}` : (l.error || l.warning);
 }
 

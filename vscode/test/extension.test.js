@@ -133,6 +133,13 @@ test('programmes ILE : source par module (BOUND_MODULE_INFO), membre ou fichier 
   await assert.rejects(request(panel, '/api/modules', { library: 'APP PGM', program: 'X', objectType: '*PGM' }), { code: 'BAD_REQUEST' });
 });
 
+test('copie dans le presse-papiers de VS Code (formats de fichier)', async () => {
+  const { host, panel } = await setup({ connected: false });
+  const text = 'dcl-ds CUSTMASR qualified template;\n  CUSNO packed(7:0);\nend-ds;';
+  assert.deepStrictEqual(await request(panel, '/api/clipboard', { text }), { copied: true });
+  assert.ok(host.log.some(l => l.clipboard === text), 'fonctionne même sans connexion IBM i');
+});
+
 test('sans connexion Code for IBM i : erreur NOT_CONNECTED, puis événement à la connexion', async () => {
   const { host, panel } = await setup({ connected: false });
   const cfg = await request(panel, '/api/config');

@@ -121,6 +121,9 @@ function createFakeHost({ storageDir } = {}) {
     },
     workspace: {
       fs: { async writeFile(uri, data) { fs.writeFileSync(uri.fsPath, data); } }
+    },
+    env: {
+      clipboard: { async writeText(t) { log.push({ clipboard: t }); } }
     }
   };
 

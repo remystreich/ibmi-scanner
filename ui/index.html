@@ -531,6 +531,9 @@
   .mock-banner.show { display: block; }
   .src-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .btn.small { padding: 3px 9px; font-size: 11.5px; }
+  .fmt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .fmt-copy { display: inline-flex; align-items: center; gap: 4px; font-family: inherit; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .fmt-copy .btn { padding: 1px 7px; font-size: 11px; }
   .module-line { margin-bottom: 6px; flex-wrap: nowrap; }
   .module-line .src { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
   .module-line .btn { flex: none; }
@@ -1857,6 +1860,7 @@ async function renderFieldsTab(body, o) {
 }
 
 function drawFields(body, o, res) {
+  state.drawer.fieldsRes = res;
   if (res.notFound) {
     body.innerHTML = `<div class="err-line">${esc(res.error || 'Fichier introuvable.')}</div>`;
     return;
@@ -1891,7 +1895,12 @@ function drawFields(body, o, res) {
         f.systemName.toUpperCase().includes(q) || (f.sqlName || '').toUpperCase().includes(q) ||
         (f.text || '').toUpperCase().includes(q) || (f.heading || '').toUpperCase().includes(q));
       if (!rows.length) continue;
-      if (formats.length > 1 || (fmt && fmt !== o.name)) html += `<tr class="fmt-row"><td colspan="6">Format ${esc(fmt || '—')}</td></tr>`;
+      html += `<tr class="fmt-row"><td colspan="6"><div class="fmt-head"><span>Format ${esc(fmt || '—')}</span>` +
+        `<span class="fmt-copy" data-fmt="${esc(fmt)}">Copier :` +
+        `<button class="btn light small" data-copy="tsv" title="Tableau des zones (colonnes séparées par des tabulations), à coller dans un tableur">Tableau</button>` +
+        `<button class="btn light small" data-copy="names" title="Noms des zones séparés par des virgules (liste de colonnes SQL)">Noms</button>` +
+        `<button class="btn light small" data-copy="rpg" title="Structure de données RPG en format libre (dcl-ds … template)">RPG</button>` +
+        `</span></div></td></tr>`;
       for (const f of rows) {
         shown++;
         const k = keyMap.get(f.systemName);
@@ -1912,10 +1921,102 @@ function drawFields(body, o, res) {
   draw();
 }
 
+/* ---------- Copie d'un format (onglet Structure) ---------- */
+
+/** Type RPG libre d'une zone DSPFFD (même correspondance que la description externe, EXTBININT(*NO)). */
+function rpgType(f) {
+  const len = f.length || 0;
+  const dec = f.scale || 0;
+  const dbcs = (n) => Math.max(1, Math.floor(n / 2));
+  const unicode = f.ccsid === 1200 || f.ccsid === 13488;
+  switch (f.dataType) {
+    case 'CHAR': return `char(${len})`;
+    case 'VARCHAR': return `varchar(${len})`;
+    case 'PACKED': case 'DECIMAL': return `packed(${len}:${dec})`;
+    case 'ZONED': case 'NUMERIC': return `zoned(${len}:${dec})`;
+    case 'BINARY': return `bindec(${len}:${dec})`;
+    case 'SMALLINT': return 'int(5)';
+    case 'INTEGER': return 'int(10)';
+    case 'BIGINT': return 'int(20)';
+    case 'FLOAT': case 'DOUBLE': case 'REAL': return `float(${f.bytes === 4 || f.dataType === 'REAL' ? 4 : 8})`;
+    case 'DATE': return 'date';
+    case 'TIME': return 'time';
+    case 'TIMESTAMP': case 'TIMESTMP': return 'timestamp';
+    case 'GRAPHIC': return `${unicode ? 'ucs2' : 'graph'}(${dbcs(len)})`;
+    case 'VARGRAPHIC': return `var${unicode ? 'ucs2' : 'graph'}(${dbcs(len)})`;
+    default: return `char(${f.bytes || len || 1})`; // HEX, DBCS ouvert/seul/mixte, BINARY CHAR…
+  }
+}
+
+function formatAsRpg(res, fmt, fields) {
+  const w = Math.max(...fields.map(f => f.systemName.length), 6);
+  const decls = fields.map(f => `${rpgType(f)};`);
+  const tw = Math.max(...decls.map(d => d.length));
+  const lines = [`dcl-ds ${fmt || res.file} qualified template; // ${res.library}/${res.file}`];
+  fields.forEach((f, i) => {
+    const comment = f.text || f.heading;
+    lines.push(`  ${f.systemName.padEnd(w)} ${comment ? decls[i].padEnd(tw) + ' // ' + comment : decls[i]}`);
+  });
+  lines.push('end-ds;');
+  return lines.join('\n');
+}
+
+function formatAsTsv(fields) {
+  const clean = (v) => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
+  const rows = [['Nom', 'Nom SQL', 'Type', 'Longueur', 'Décimales', 'Position', 'Libellé', 'En-tête', 'Clé']];
+  const keys = new Map(((state.drawer.fieldsRes || {}).keys || []).map(k => [k.columnName, k]));
+  for (const f of fields) {
+    const k = keys.get(f.systemName);
+    rows.push([f.systemName, f.sqlName, f.dataType, f.length, f.scale, f.bufferPos, f.text, f.heading,
+      k ? `${k.keyPos}${k.ordering === 'D' ? ' D' : ' A'}` : '']);
+  }
+  return rows.map(r => r.map(clean).join('\t')).join('\n');
+}
+
+async function copyText(text) {
+  if (IN_VSCODE) return api('/api/clipboard', { text });
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) throw new Error('Le navigateur refuse l\'accès au presse-papiers.');
+  }
+  return { copied: true };
+}
+
+async function copyFormat(button) {
+  const res = state.drawer.fieldsRes;
+  if (!res || !res.fields) return;
+  const fmt = button.closest('[data-fmt]').dataset.fmt;
+  const fields = res.fields.filter(f => (f.format || '') === fmt);
+  const kind = button.dataset.copy;
+  const text = kind === 'rpg' ? formatAsRpg(res, fmt, fields)
+    : kind === 'names' ? fields.map(f => f.systemName).join(', ')
+      : formatAsTsv(fields);
+  const label = button.textContent;
+  try {
+    await copyText(text);
+    button.textContent = 'Copié ✓';
+  } catch (err) {
+    button.textContent = 'Échec';
+    button.title = err.message;
+  }
+  setTimeout(() => { button.textContent = label; }, 1400);
+}
+
 /* Navigation depuis les listes du tiroir */
 document.getElementById('drawerBody').addEventListener('click', (ev) => {
   const src = ev.target.closest('[data-open-source]');
   if (src) { openSource(src.dataset.openSource, src); return; }
+  const copyBtn = ev.target.closest('[data-copy]');
+  if (copyBtn) { copyFormat(copyBtn); return; }
   const modBtn = ev.target.closest('[data-open-module]');
   if (modBtn) { openModuleSource(Number(modBtn.dataset.openModule), modBtn); return; }
   const link = ev.target.closest('[data-goto]');

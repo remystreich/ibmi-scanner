@@ -4,5 +4,5 @@
   "private": true,
   "description": "Logique commune : scan DSPPGMREF / OBJECT_STATISTICS / DSPDBR, structure DSPFFD / DSPFD, jeu de données simulé",
   "main": "index.js",
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

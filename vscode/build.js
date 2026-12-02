@@ -18,6 +18,8 @@ const tag = '<script src="i18n.js"></script>';
 if (!page.includes(tag)) throw new Error(`ui/index.html : balise ${tag} introuvable`);
 if (/<\/?script/i.test(dictionary)) throw new Error('core/i18n.js ne doit pas contenir de balise script');
 fs.writeFileSync(path.join(here, 'media', 'index.html'), page.replace(tag, () => `<script>\n${dictionary}</script>`));
+// Licence du dépôt, incluse dans le .vsix (vsce la cherche dans le dossier de l'extension)
+fs.copyFileSync(path.join(here, '..', 'LICENSE'), path.join(here, 'LICENSE'));
 
 esbuild.buildSync({
   entryPoints: [path.join(here, 'src', 'extension.js')],

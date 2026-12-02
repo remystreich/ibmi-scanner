@@ -4,3 +4,5 @@ node_modules/**
 **/*.map
 test/**
 .gitignore
+README.fr.md
+images/*.svg

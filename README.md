@@ -16,6 +16,9 @@ Deux formes, même logique (`core/`) et même interface (`ui/index.html`) :
 
 ## Extension VS Code
 
+Présentation pour le Marketplace : [`vscode/README.md`](vscode/README.md) (anglais),
+[`vscode/README.fr.md`](vscode/README.fr.md) (français).
+
 Installation depuis le fichier `.vsix` : dans VS Code, **Extensions** → menu `…` → **Install from VSIX…**,
 puis choisissez `dist/ibmi-reference-explorer-<version>.vsix`.
 
@@ -56,3 +59,7 @@ En mode simulé, le mot de passe `bad` simule un refus de connexion et un hôte 
 * Les scans sont mis en cache (dossier `cache/` pour l'application web, stockage de l'extension dans VS Code),
   sans identifiants. Cochez « Forcer le rafraîchissement » pour relancer.
 * « Exporter » enregistre le scan courant en JSON, réimportable hors-ligne avec « Importer un JSON ».
+
+## Licence
+
+[MIT](LICENSE). Projet sans lien avec IBM ; IBM et IBM i sont des marques d'International Business Machines Corporation.

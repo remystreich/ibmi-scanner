@@ -18,5 +18,6 @@
   },
   "allowScripts": {
     "java": true
-  }
+  },
+  "license": "MIT"
 }

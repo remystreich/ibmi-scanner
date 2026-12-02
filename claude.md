@@ -2,7 +2,7 @@
 
 ## 1. Objectif du projet
 
-Outil **généraliste** de documentation d'une base de code IBM i, issu de la démo statique `schema_refpgm_goldenprod.html`, livré sous deux formes qui partagent la même logique (`core/`) et la même interface (`ui/index.html`) :
+Outil **généraliste** de documentation d'une base de code IBM i, issu d'une démo statique, livré sous deux formes qui partagent la même logique (`core/`) et la même interface (`ui/index.html`) :
 
 * une **application web locale** connectée à une partition IBM i via **Node.js et JDBC (`node-jt400`)** ;
 * une **extension VS Code** qui réutilise la connexion de **Code for IBM i** (voir § 7) : ni mot de passe, ni Java, ni serveur.
@@ -53,8 +53,12 @@ ibmi_analyser/
 │   └── ibmiClient.js          # Connexion JDBC dédiée (node-jt400), sessions
 ├── vscode/
 │   ├── src/extension.js       # Extension : adaptateur Code for IBM i, panneau, commandes
-│   ├── build.js               # esbuild → dist/extension.js + copie de ui/ dans media/
+│   ├── build.js               # esbuild → dist/extension.js + copie de ui/ dans media/ et de LICENSE
+│   ├── README.md, CHANGELOG.md # Page et historique du Marketplace (anglais) ; README.fr.md hors paquet
+│   ├── images/icon.png        # Icône (PNG 256 px, rendu de icon.svg)
 │   └── test/                  # Faux VS Code / Code for IBM i, tests, banc d'essai
+├── docs/images/               # Captures d'écran du README (banc d'essai, données simulées)
+├── LICENSE                    # MIT
 ├── cache/                     # Derniers scans de l'application web (ignoré par git)
 └── dist/                      # .vsix produit par npm run vscode:package (ignoré par git)
 ```
@@ -263,3 +267,4 @@ Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête
 * **Ouvrir le source :** bouton du bloc Source du tiroir (un bouton par module pour les programmes ILE) ; le type du membre est lu dans `QSYS2.SYSPARTITIONSTAT` (repli : attribut de l'objet ou du module), puis `code-for-ibmi.openEditable` sur `LIB/FICHIER/MEMBRE.TYPE`. Source dans l'IFS : `/api/openSource { streamFile }` (chemin absolu validé, sans `..`) puis `openEditable` sur ce chemin.
 * **Cache :** stockage global de l'extension (`globalStorageUri/cache`), même format que l'application web.
 * **Construction :** `npm run vscode:build` (esbuild), `npm run vscode:package` → `dist/ibmi-reference-explorer-<version>.vsix`.
+* **Publication (Marketplace, éditeur `remystreich`) :** licence MIT, `preview` tant que la version est en 0.x. Le README du Marketplace est en anglais et ses images pointent vers `raw.githubusercontent.com/…/main/docs/images/` : pousser sur `main` avant de publier. Chaque publication demande un nouveau numéro de version (`vscode/package.json` + entrée dans `vscode/CHANGELOG.md`). Les captures ne montrent que le jeu de données simulé.

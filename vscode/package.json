@@ -2,9 +2,15 @@
   "name": "ibmi-reference-explorer",
   "displayName": "IBM i Reference Explorer",
   "description": "%description%",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1e293b",
+    "theme": "dark"
+  },
+  "preview": true,
   "version": "0.4.0",
   "publisher": "remystreich",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "engines": {
     "vscode": "^1.90.0"
@@ -16,8 +22,13 @@
   "keywords": [
     "IBM i",
     "AS400",
+    "iSeries",
     "DSPPGMREF",
     "RPG",
+    "RPGLE",
+    "CL",
+    "DDS",
+    "cross-reference",
     "documentation"
   ],
   "extensionDependencies": [
@@ -58,7 +69,7 @@
   },
   "scripts": {
     "build": "node build.js",
-    "package": "node build.js && mkdir -p ../dist && vsce package --no-dependencies --skip-license --out ../dist/"
+    "package": "node build.js && mkdir -p ../dist && vsce package --no-dependencies --out ../dist/"
   },
   "dependencies": {
     "@ibmi-explorer/core": "*"
@@ -70,5 +81,9 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/remystreich/ibmi-scanner.git"
+  },
+  "homepage": "https://github.com/remystreich/ibmi-scanner#readme",
+  "bugs": {
+    "url": "https://github.com/remystreich/ibmi-scanner/issues"
   }
 }

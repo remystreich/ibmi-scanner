@@ -12,7 +12,7 @@
 const crypto = require('crypto');
 const core = require('@ibmi-explorer/core');
 
-const { AppError, IbmiConnection, createQueue, toAppError, errorText, firstLine } = core;
+const { appError, IbmiConnection, createQueue, toAppError, errorText, firstLine } = core;
 
 const MOCK = process.env.IBMI_MOCK === '1' || process.env.IBMI_MOCK === 'true';
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
@@ -24,9 +24,7 @@ function loadJt400() {
     jt400 = require('node-jt400');
     return jt400;
   } catch (err) {
-    throw new AppError('JAVA_MISSING',
-      'Le pont Java (node-jt400) ne se charge pas. Vérifiez qu\'un JDK 11+ est installé, ' +
-      'puis relancez « npm install » avec JAVA_HOME défini. Détail : ' + firstLine(err.message));
+    throw appError('JAVA_MISSING', 'err.javaBridge', { detail: firstLine(err.message) });
   }
 }
 
@@ -48,7 +46,7 @@ async function openConnection({ host, user, password, secure }) {
   try {
     return new IbmiConnection(await connect(config));
   } catch (err) {
-    throw toAppError(err, 'Connexion');
+    throw toAppError(err, 'ctx.connection');
   }
 }
 
@@ -76,7 +74,7 @@ async function createSession(creds) {
 
 function getSession(id) {
   const s = id && sessions.get(String(id));
-  if (!s) throw new AppError('SESSION_EXPIRED', 'Session IBM i expirée ou inconnue : reconnectez-vous.');
+  if (!s) throw appError('SESSION_EXPIRED', 'err.sessionExpired');
   s.lastUsed = Date.now();
   return s;
 }

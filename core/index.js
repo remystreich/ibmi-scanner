@@ -9,5 +9,6 @@ module.exports = {
   ...require('./scanner'),
   ...require('./inspector'),
   ...require('./sources'),
+  i18n: require('./i18n'),
   mock: require('./mockClient')
 };

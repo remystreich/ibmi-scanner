@@ -580,76 +580,66 @@
 
 <header>
   <div>
-    <h1>IBM i Reference Explorer — Programmes &harr; Fichiers</h1>
-    <div class="sub" id="statsLine">Aucune donnée chargée</div>
+    <h1 data-i18n="app.title"></h1>
+    <div class="sub" id="statsLine"></div>
   </div>
   <div class="header-actions">
-    <span class="conn-pill" id="connPill"><span class="dot"></span><span id="connPillText">Non connecté</span></span>
-    <button class="btn primary" id="btnConnect">Connexion IBM i</button>
-    <button class="btn" id="btnLogout" style="display:none" title="Fermer la connexion IBM i">Déconnexion</button>
-    <button class="btn theme-btn" id="btnTheme" title="Thème">◐</button>
-    <button class="btn" id="btnExpandAll" title="Déplier toutes les cartes">Tout déplier</button>
-    <button class="btn" id="btnCollapseAll" title="Replier toutes les cartes">Tout replier</button>
-    <label class="btn" title="Charger un scan exporté ou un tableau JSON de lignes DSPPGMREF (mode hors-ligne)">
-      Importer un JSON
+    <span class="conn-pill" id="connPill"><span class="dot"></span><span id="connPillText"></span></span>
+    <button class="btn primary" id="btnConnect" data-i18n="header.connect"></button>
+    <button class="btn" id="btnLogout" style="display:none" data-i18n="header.logout" data-i18n-title="header.logout.title"></button>
+    <button class="btn theme-btn" id="btnTheme">◐</button>
+    <button class="btn" id="btnExpandAll" data-i18n="header.expandAll" data-i18n-title="header.expandAll.title"></button>
+    <button class="btn" id="btnCollapseAll" data-i18n="header.collapseAll" data-i18n-title="header.collapseAll.title"></button>
+    <label class="btn" data-i18n-title="header.import.title">
+      <span data-i18n="header.import"></span>
       <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none">
     </label>
-    <button class="btn" id="btnExport" title="Enregistrer le scan courant (sans identifiants) pour un usage hors-ligne" disabled>Exporter</button>
+    <button class="btn" id="btnExport" data-i18n="header.export" data-i18n-title="header.export.title" disabled></button>
   </div>
 </header>
 
 <div class="toolbar">
   <div class="segmented" id="modeSwitch">
-    <button data-mode="pgm" class="active">Arbre Programmes &rarr; Fichiers</button>
-    <button data-mode="file">Arbre inversé Fichiers &rarr; Programmes</button>
+    <button data-mode="pgm" class="active" data-i18n="toolbar.modePgm"></button>
+    <button data-mode="file" data-i18n="toolbar.modeFile"></button>
   </div>
 
-  <select id="libFilter" title="Restreindre aux objets d'une bibliothèque">
-    <option value="ALL">Toutes les bibliothèques</option>
-  </select>
+  <select id="libFilter" data-i18n-title="toolbar.libFilter.title"></select>
 
   <div class="search-box">
-    <input type="text" id="searchInput" placeholder="Filtrer par nom ou texte…">
-    <button class="btn light" id="btnClearSearch">Effacer</button>
+    <input type="text" id="searchInput" data-i18n-placeholder="toolbar.search.placeholder">
+    <button class="btn light" id="btnClearSearch" data-i18n="toolbar.clear"></button>
   </div>
 
   <div class="toggles">
-    <label title="Développe les appels de sous-programmes dans les arbres">
-      <input type="checkbox" id="chkExpandSub" checked> Déplier les sous-PGM
+    <label data-i18n-title="toolbar.expandSub.title">
+      <input type="checkbox" id="chkExpandSub" checked> <span data-i18n="toolbar.expandSub"></span>
     </label>
-    <label title="Affiche en feuille (▸) les programmes très appelés, au lieu de redessiner leur sous-arbre partout">
-      <input type="checkbox" id="chkCompact" checked> Compacter les utilitaires appelés par ≥
-      <input type="number" id="compactN" min="2" max="999" value="5"> PGM
+    <label data-i18n-title="toolbar.compact.title">
+      <input type="checkbox" id="chkCompact" checked> <span data-i18n="toolbar.compact"></span>
+      <input type="number" id="compactN" min="2" max="999" value="5"> <span data-i18n="toolbar.compact.unit"></span>
     </label>
-    <label title="Masque les références techniques *FILE, *ALL, *VARIABLE…">
-      <input type="checkbox" id="chkHideSys" checked> Masquer *FILE / *ALL / *VARIABLE
+    <label data-i18n-title="toolbar.hideSys.title">
+      <input type="checkbox" id="chkHideSys" checked> <span data-i18n="toolbar.hideSys"></span>
     </label>
-    <label title="Noms d'objets à masquer partout, séparés par des virgules (mémorisé dans ce navigateur)">
-      Masquer : <input type="text" id="hiddenList" placeholder="ex: PGMLOG, MSGUTIL">
+    <label data-i18n-title="toolbar.hidden.title">
+      <span data-i18n="toolbar.hidden"></span> <input type="text" id="hiddenList" data-i18n-placeholder="toolbar.hidden.placeholder">
     </label>
   </div>
 </div>
 
 <div class="legend-bar" id="legendBar">
-  <span class="legend-title">Types (cliquer pour filtrer) :</span>
-  <span class="chip chip-CL" data-type="CL"><span class="dot"></span>CL <span class="count"></span></span>
-  <span class="chip chip-RPG" data-type="RPG"><span class="dot"></span>Programme (RPG, COBOL, C…) <span class="count"></span></span>
-  <span class="chip chip-PF" data-type="PF"><span class="dot"></span>PF / Table <span class="count"></span></span>
-  <span class="chip chip-LF" data-type="LF"><span class="dot"></span>LF / Vue / Index <span class="count"></span></span>
-  <span class="chip chip-DSPF" data-type="DSPF"><span class="dot"></span>DSPF (Écran) <span class="count"></span></span>
-  <span class="chip chip-PRTF" data-type="PRTF"><span class="dot"></span>PRTF (Impression) <span class="count"></span></span>
-  <span class="chip chip-DTAARA" data-type="DTAARA"><span class="dot"></span>DTAARA / DTAQ <span class="count"></span></span>
-  <span class="chip chip-SYS" data-type="SYS"><span class="dot"></span>Système / non résolu <span class="count"></span></span>
+  <span class="legend-title" data-i18n="legend.title"></span>
+  <span class="chip chip-CL" data-type="CL"><span class="dot"></span><span data-i18n="legend.CL"></span> <span class="count"></span></span>
+  <span class="chip chip-RPG" data-type="RPG"><span class="dot"></span><span data-i18n="legend.RPG"></span> <span class="count"></span></span>
+  <span class="chip chip-PF" data-type="PF"><span class="dot"></span><span data-i18n="legend.PF"></span> <span class="count"></span></span>
+  <span class="chip chip-LF" data-type="LF"><span class="dot"></span><span data-i18n="legend.LF"></span> <span class="count"></span></span>
+  <span class="chip chip-DSPF" data-type="DSPF"><span class="dot"></span><span data-i18n="legend.DSPF"></span> <span class="count"></span></span>
+  <span class="chip chip-PRTF" data-type="PRTF"><span class="dot"></span><span data-i18n="legend.PRTF"></span> <span class="count"></span></span>
+  <span class="chip chip-DTAARA" data-type="DTAARA"><span class="dot"></span><span data-i18n="legend.DTAARA"></span> <span class="count"></span></span>
+  <span class="chip chip-SYS" data-type="SYS"><span class="dot"></span><span data-i18n="legend.SYS"></span> <span class="count"></span></span>
 
-  <div class="usage-legend">
-    <span><b>L</b> = Lecture (1)</span>
-    <span><b>E</b> = Écriture (2)</span>
-    <span><b>L/E</b> = Entrée/sortie (3)</span>
-    <span><b>MAJ</b> = Mise à jour (4)</span>
-    <span><b>MAJ+A</b> = MAJ/Ajout (6)</span>
-    <span><b>OVR</b> = Non spécifié / CL (8)</span>
-    <span><b>BND</b> = Lié (*SRVPGM)</span>
-  </div>
+  <div class="usage-legend" id="usageLegend"></div>
 </div>
 
 <details class="notice" id="warnNotice" style="display:none">
@@ -659,19 +649,19 @@
 
 <div class="active-filter-banner" id="focusBanner">
   <span id="focusText"></span>
-  <button class="btn primary" id="btnClearFocus">Réinitialiser la sélection</button>
+  <button class="btn primary" id="btnClearFocus" data-i18n="focus.reset"></button>
 </div>
 
 <main id="app"></main>
 <div id="tooltip"></div>
 
 <!-- Tiroir d'inspection -->
-<aside id="drawer" aria-label="Inspection de l'objet">
-  <div id="drawerResize" title="Glisser pour redimensionner"></div>
+<aside id="drawer" data-i18n-aria="drawer.aria">
+  <div id="drawerResize" data-i18n-title="drawer.resize"></div>
   <div class="drawer-head" id="drawerHead"></div>
   <div class="drawer-tabs" id="drawerTabs">
-    <button data-tab="props" class="active">Propriétés</button>
-    <button data-tab="fields">Structure / Champs</button>
+    <button data-tab="props" class="active" data-i18n="drawer.tab.props"></button>
+    <button data-tab="fields" data-i18n="drawer.tab.fields"></button>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
@@ -680,53 +670,73 @@
 <div class="modal-backdrop" id="connModal">
   <form class="modal" id="connForm" autocomplete="off">
     <div class="modal-head">
-      <h2 id="connTitle">Connexion IBM i</h2>
-      <p id="connModalSub">Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.</p>
+      <h2 id="connTitle"></h2>
+      <p id="connModalSub"></p>
     </div>
-    <div class="mock-banner" id="mockBanner">
-      <b>Mode simulé</b> : le serveur a été lancé avec <code>npm run mock</code>. Aucune connexion n'est faite à l'hôte saisi,
-      les données sont fictives (bibliothèques APPPTF, APPPGM, APPDTA). Pour un vrai IBM i, arrêtez ce serveur
-      (Ctrl+C) puis lancez <code>npm start</code>.
-    </div>
+    <div class="mock-banner" id="mockBanner" data-i18n-html="modal.mockBanner"></div>
     <div class="modal-body">
       <div class="form-2col" id="rowCreds">
         <div class="form-row">
-          <label for="fHost">Hôte / IP</label>
+          <label for="fHost" data-i18n="modal.host"></label>
           <input type="text" id="fHost" placeholder="192.168.1.10" required>
         </div>
         <div class="form-row">
-          <label for="fUser">Profil utilisateur</label>
-          <input type="text" id="fUser" placeholder="MONPROFIL" required style="text-transform:uppercase">
+          <label for="fUser" data-i18n="modal.user"></label>
+          <input type="text" id="fUser" data-i18n-placeholder="modal.user.placeholder" required style="text-transform:uppercase">
         </div>
       </div>
       <div class="form-row" id="rowPassword">
-        <label for="fPassword">Mot de passe</label>
+        <label for="fPassword" data-i18n="modal.password"></label>
         <input type="password" id="fPassword" autocomplete="current-password">
-        <div class="help" id="fPasswordHelp">Conservé uniquement en mémoire pendant la session, jamais enregistré.</div>
+        <div class="help" id="fPasswordHelp"></div>
       </div>
       <div class="form-row">
-        <label for="fLibraries">Bibliothèques à analyser</label>
+        <label for="fLibraries" data-i18n="modal.libraries"></label>
         <textarea id="fLibraries" placeholder="LIBPGM, LIBPTF, LIBDTA" required style="text-transform:uppercase"></textarea>
-        <div class="help">Séparées par des virgules, par ordre de priorité : si un objet existe dans plusieurs bibliothèques, la première l'emporte (comme une *LIBL).</div>
+        <div class="help" data-i18n="modal.libraries.help"></div>
       </div>
       <div class="check-row">
-        <label id="lblSecure"><input type="checkbox" id="fSecure"> Connexion chiffrée (TLS)</label>
-        <label><input type="checkbox" id="fForce"> Forcer le rafraîchissement (ignorer le cache)</label>
+        <label id="lblSecure"><input type="checkbox" id="fSecure"> <span data-i18n="modal.secure"></span></label>
+        <label><input type="checkbox" id="fForce"> <span data-i18n="modal.force"></span></label>
       </div>
     </div>
     <div class="modal-error" id="connError"></div>
     <div class="modal-foot">
       <div class="modal-status" id="connStatus"></div>
       <div style="display:flex;gap:8px">
-        <button type="button" class="btn light" id="btnConnCancel">Fermer</button>
-        <button type="submit" class="btn primary" id="btnScan">Scanner</button>
+        <button type="button" class="btn light" id="btnConnCancel" data-i18n="modal.close"></button>
+        <button type="submit" class="btn primary" id="btnScan" data-i18n="header.scan"></button>
       </div>
     </div>
   </form>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 'use strict';
+
+/* ==================================================================
+   Langue (dictionnaire commun core/i18n.js, chargé avant ce script)
+   VS Code : langue de VS Code (window.IBMI_LANG, fournie par l'extension) ;
+   navigateur : langue du navigateur. Français, sinon anglais.
+   ================================================================== */
+
+const LANG = I18N.setLanguage(window.IBMI_LANG || (navigator.languages && navigator.languages[0]) || navigator.language);
+const t = I18N.t;
+document.documentElement.lang = LANG;
+
+/** Texte d'un message venant du serveur ou d'un scan : clé retraduite, ou chaîne d'un ancien cache/export. */
+function msgText(m) { return I18N.text(m); }
+
+/** Applique les attributs data-i18n* (textes statiques de la page). */
+function applyI18n(root) {
+  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); }); // textes du dictionnaire uniquement
+  root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  root.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+}
+applyI18n(document);
 
 /* ==================================================================
    Constantes
@@ -743,23 +753,20 @@ const COLORS = {
   SYS:    { bg: 'var(--c-sys-bg)', bd: 'var(--c-sys-bd)', tx: 'var(--c-sys-tx)', badge: 'var(--c-sys-badge)', label: 'SYS' }
 };
 
-const TYPE_NAMES = {
-  CL: 'Programme CL', RPG: 'Programme', PF: 'Fichier physique / table', LF: 'Fichier logique / vue / index',
-  DSPF: 'Fichier écran', PRTF: 'Fichier d\'impression', DTAARA: 'Zone / file de données', SYS: 'Système / non résolu'
-};
+const typeName = (type) => (I18N.has('type.' + type) ? t('type.' + type) : '');
 
-// Codes WHFUSG de DSPPGMREF
-const USAGE_MAP = {
-  '1':   { short: 'L',       full: 'Lecture (Input - 1)',              color: 'var(--u-read)' },
-  '2':   { short: 'E',       full: 'Écriture (Output - 2)',            color: 'var(--u-write)' },
-  '3':   { short: 'L/E',     full: 'Entrée / sortie (I/O - 3)',        color: 'var(--u-io)' },
-  '4':   { short: 'MAJ',     full: 'Mise à jour (Update - 4)',         color: 'var(--u-upd)' },
-  '5':   { short: 'L/MAJ',   full: 'Lecture / mise à jour (5)',        color: 'var(--u-upd)' },
-  '6':   { short: 'MAJ+A',   full: 'MAJ + Ajout (Out/Upd - 6)',        color: 'var(--u-add)' },
-  '7':   { short: 'L/MAJ/A', full: 'Lecture / MAJ / Ajout (7)',        color: 'var(--u-add)' },
-  '8':   { short: 'OVR',     full: 'Non spécifié / Override CL (8)',   color: 'var(--u-ovr)' },
-  'BND': { short: 'BND',     full: 'Lié par référence (*SRVPGM)',      color: 'var(--u-bnd)' }
+// Codes WHFUSG de DSPPGMREF (abréviations traduites : L/E/MAJ en français, R/W/UPD en anglais)
+const USAGE_COLORS = {
+  '1': 'var(--u-read)', '2': 'var(--u-write)', '3': 'var(--u-io)', '4': 'var(--u-upd)', '5': 'var(--u-upd)',
+  '6': 'var(--u-add)', '7': 'var(--u-add)', '8': 'var(--u-ovr)', 'BND': 'var(--u-bnd)'
 };
+const USAGE_MAP = {};
+for (const [code, color] of Object.entries(USAGE_COLORS)) {
+  USAGE_MAP[code] = { short: t(`usage.${code}.short`), full: t(`usage.${code}.full`), color };
+}
+// Légende des usages (barre des types)
+document.getElementById('usageLegend').innerHTML = ['1', '2', '3', '4', '6', '8', 'BND']
+  .map(code => `<span><b>${esc(USAGE_MAP[code].short)}</b> = ${esc(t('usage.legend.' + code))}</span>`).join('');
 
 const PROGRAM_TYPES = { P: '*PGM', V: '*SRVPGM', Q: '*QRYDFN', S: '*SQLPKG', M: '*MODULE' };
 const PROGRAM_OTYPES = new Set(['*PGM', '*SRVPGM', '*QRYDFN']);
@@ -809,7 +816,7 @@ if (IN_VSCODE) {
       pendingCalls.delete(m.id);
       if (m.ok) p.resolve(m.data);
       else {
-        const e = new Error(m.error || 'Erreur');
+        const e = new Error(msgText(m.key ? { key: m.key, params: m.params, text: m.error } : m.error) || t('common.error'));
         e.code = m.code;
         p.reject(e);
       }
@@ -838,10 +845,10 @@ function formatSize(bytes) {
   if (bytes == null || bytes === '') return '—';
   const n = Number(bytes);
   if (!Number.isFinite(n)) return '—';
-  if (n < 1024) return `${n} o`;
-  if (n < 1024 * 1024) return `${(n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
-  if (n < 1024 * 1024 * 1024) return `${(n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
-  return `${(n / 1073741824).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Go`;
+  if (n < 1024) return `${n} ${t('unit.B')}`;
+  if (n < 1024 * 1024) return `${(n / 1024).toLocaleString(LANG, { maximumFractionDigits: 1 })} ${t('unit.KB')}`;
+  if (n < 1024 * 1024 * 1024) return `${(n / 1048576).toLocaleString(LANG, { maximumFractionDigits: 1 })} ${t('unit.MB')}`;
+  return `${(n / 1073741824).toLocaleString(LANG, { maximumFractionDigits: 2 })} ${t('unit.GB')}`;
 }
 
 function dash(v) { return v == null || v === '' ? '—' : v; }
@@ -870,7 +877,6 @@ function savePrefs(patch) {
    ================================================================== */
 
 const THEMES = ['auto', 'light', 'dark'];
-const THEME_LABELS = { auto: 'Thème : automatique', light: 'Thème : clair', dark: 'Thème : sombre' };
 const THEME_ICONS = { auto: '◐', light: '☀', dark: '☾' };
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -886,7 +892,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = pref === 'auto' ? systemTheme() : pref;
   const btn = document.getElementById('btnTheme');
   btn.textContent = THEME_ICONS[pref];
-  btn.title = THEME_LABELS[pref] + ' (cliquer pour changer)';
+  btn.title = t('theme.hint', { label: t('theme.' + pref) });
 }
 
 document.getElementById('btnTheme').addEventListener('click', () => {
@@ -1156,7 +1162,7 @@ function buildPgmTree(name) {
 
 function buildFileReverseTree(name) {
   const node = nodeFromObject(name, null);
-  if (node.formats.length) node.text = node.text || `Format(s) : ${node.formats.join(', ')}`;
+  if (node.formats.length) node.text = node.text || t('tree.formats', { list: node.formats.join(', ') });
   const callers = (model.reverse.get(name) || []).slice().sort((a, b) => a.from.localeCompare(b.from));
   const seen = new Set();
   for (const c of callers) {
@@ -1385,16 +1391,17 @@ function showTooltip(ev, node) {
   const o = model.objects.get(node.name);
   let html = `<div><span class="tt-name">${esc(node.name)}</span><span class="tt-type" style="background:${col.badge};color:#fff">${esc(node.badge || col.label)} ${esc(node.otype || '')}</span></div>`;
   if (node.text) html += `<div class="tt-row">${esc(node.text)}</div>`;
-  if (o && o.library) html += `<div class="tt-row"><b>Bibliothèque :</b> ${esc(o.library)}</div>`;
-  else if (node.libs.length) html += `<div class="tt-row"><b>Bibliothèque (non résolue) :</b> ${esc(node.libs.join(', '))}</div>`;
+  const row = (key, value, params) => `<div class="tt-row"><b>${esc(t(key, params))}</b> ${esc(value)}</div>`;
+  if (o && o.library) html += row('tt.library', o.library);
+  else if (node.libs.length) html += row('tt.libraryUnresolved', node.libs.join(', '));
   if (node.refLibs && node.refLibs.length && o && o.library && !node.refLibs.includes(o.library)) {
-    html += `<div class="tt-row"><b>Référencé via :</b> ${esc(node.refLibs.join(', '))}</div>`;
+    html += row('tt.refVia', node.refLibs.join(', '));
   }
-  if (usgDesc) html += `<div class="tt-row"><b>Usage :</b> ${esc(usgDesc)}</div>`;
-  if (node.formats && node.formats.length) html += `<div class="tt-row"><b>Formats :</b> ${esc(node.formats.join(', '))}</div>`;
-  if (callers.length) html += `<div class="tt-row"><b>Utilisé par (${callers.length}) :</b> ${esc(callers.slice(0, 12).join(', '))}${callers.length > 12 ? '…' : ''}</div>`;
-  if (node.truncatedSub) html += `<div class="tt-row" style="color:#93c5fd">Sous-arbre non développé ici (programme partagé ou limite d'affichage).</div>`;
-  html += `<div class="tt-row" style="color:#94a3b8;font-size:11px;margin-top:6px;">Cliquer pour inspecter et mettre en évidence</div>`;
+  if (usgDesc) html += row('tt.usage', usgDesc);
+  if (node.formats && node.formats.length) html += row('tt.formats', node.formats.join(', '));
+  if (callers.length) html += row('tt.usedBy', callers.slice(0, 12).join(', ') + (callers.length > 12 ? '…' : ''), { n: callers.length });
+  if (node.truncatedSub) html += `<div class="tt-row" style="color:#93c5fd">${esc(t('tt.truncated'))}</div>`;
+  html += `<div class="tt-row" style="color:#94a3b8;font-size:11px;margin-top:6px;">${esc(t('tt.click'))}</div>`;
   ttEl.innerHTML = html;
   ttEl.style.display = 'block';
   moveTooltip(ev);
@@ -1441,28 +1448,30 @@ function setCardCollapsed(card, collapsed) {
 
 function updateHeaderStats() {
   const line = document.getElementById('statsLine');
-  if (!model) { line.textContent = 'Aucune donnée chargée'; return; }
+  if (!model) { line.textContent = t('stats.none'); return; }
   const counts = {};
   for (const k of Object.keys(COLORS)) counts[k] = 0;
   for (const o of model.objects.values()) counts[o.type] = (counts[o.type] || 0) + 1;
   document.querySelectorAll('#legendBar .chip').forEach(ch => {
     ch.querySelector('.count').textContent = `(${counts[ch.dataset.type] || 0})`;
   });
-  const when = dataset.scannedAt ? new Date(dataset.scannedAt).toLocaleString('fr-FR') : '';
-  const origin = dataset.source === 'import' ? 'import JSON' : (dataset.cached ? 'cache' : 'scan');
+  const when = dataset.scannedAt ? new Date(dataset.scannedAt).toLocaleString(LANG) : '';
+  const origin = t(dataset.source === 'import' ? 'stats.origin.import' : (dataset.cached ? 'stats.origin.cache' : 'stats.origin.scan'));
   line.textContent =
-    `${dataset.host ? dataset.host + ' · ' : ''}Bibliothèques : ${model.libraries.join(', ') || '—'} — ` +
-    `${model.pgms.size} programmes (${counts.CL} CL) · ${counts.PF} PF · ${counts.LF} LF · ${counts.DSPF} DSPF · ` +
-    `${counts.PRTF} PRTF · ${counts.DTAARA} DTAARA · ${model.rowsCount} lignes DSPPGMREF` +
-    (when ? ` · ${origin} du ${when}` : '');
+    `${dataset.host ? dataset.host + ' · ' : ''}${t('stats.libraries', { list: model.libraries.join(', ') || '—' })} — ` +
+    t('stats.counts', {
+      pgms: model.pgms.size, cl: counts.CL, pf: counts.PF, lf: counts.LF, dspf: counts.DSPF,
+      prtf: counts.PRTF, dta: counts.DTAARA, rows: model.rowsCount
+    }) +
+    (when ? ` · ${t('stats.when', { origin, when })}` : '');
 }
 
 function renderWarnings() {
   const box = document.getElementById('warnNotice');
   const list = (dataset && dataset.warnings) || [];
   if (!list.length) { box.style.display = 'none'; return; }
-  document.getElementById('warnSummary').textContent = `${list.length} avertissement(s) lors du scan`;
-  document.getElementById('warnList').innerHTML = list.map(w => `<li>${esc(w)}</li>`).join('');
+  document.getElementById('warnSummary').textContent = t('warn.summary', { n: list.length });
+  document.getElementById('warnList').innerHTML = list.map(w => `<li>${esc(msgText(w))}</li>`).join('');
   box.style.display = 'block';
 }
 
@@ -1470,7 +1479,7 @@ function renderLibraryFilter() {
   const sel = document.getElementById('libFilter');
   const libs = model ? model.libraries : [];
   if (state.library !== 'ALL' && !libs.includes(state.library)) state.library = 'ALL';
-  sel.innerHTML = '<option value="ALL">Toutes les bibliothèques</option>' +
+  sel.innerHTML = `<option value="ALL">${esc(t('toolbar.allLibraries'))}</option>` +
     libs.map(l => `<option value="${esc(l)}"${l === state.library ? ' selected' : ''}>${esc(l)}</option>`).join('');
 }
 
@@ -1489,8 +1498,8 @@ function render() {
 
   if (!model) {
     app.innerHTML = `<div class="empty-state">
-      <div>Aucune donnée chargée. ${IN_VSCODE ? 'Scannez une liste de bibliothèques sur le système connecté à Code for IBM i' : 'Connectez-vous à un IBM i pour scanner une liste de bibliothèques'},<br>ou importez un scan exporté au format JSON.</div>
-      <button class="btn primary" data-action="connect">${IN_VSCODE ? 'Scanner des bibliothèques' : 'Connexion IBM i'}</button></div>`;
+      <div>${t(IN_VSCODE ? 'empty.vscode' : 'empty.web')}</div>
+      <button class="btn primary" data-action="connect">${esc(t(IN_VSCODE ? 'empty.scanLibraries' : 'header.connect'))}</button></div>`;
     document.getElementById('focusBanner').classList.remove('show');
     return;
   }
@@ -1499,8 +1508,8 @@ function render() {
   if (state.selectedName) {
     const callers = callersOf(state.selectedName);
     document.getElementById('focusText').innerHTML =
-      `Focus sur <strong>${esc(state.selectedName)}</strong>` +
-      (callers.length ? ` — référencé par <strong>${callers.length}</strong> programme(s) : <code>${esc(callers.slice(0, 30).join(', '))}${callers.length > 30 ? '…' : ''}</code>` : '');
+      t('focus.on', { name: esc(state.selectedName) }) +
+      (callers.length ? t('focus.refBy', { n: callers.length, list: esc(callers.slice(0, 30).join(', ')) + (callers.length > 30 ? '…' : '') }) : '');
     banner.classList.add('show');
   } else {
     banner.classList.remove('show');
@@ -1516,8 +1525,8 @@ function render() {
 
   if (state.mode === 'pgm') {
     const sections = [
-      { title: 'Points d\'entrée', hint: 'programmes appelés par aucun autre programme scanné', names: model.roots, collapsed: false },
-      { title: 'Programmes appelés et programmes de service', hint: 'repliés par défaut', names: model.called, collapsed: !state.selectedName && !q }
+      { title: t('section.roots'), hint: t('section.roots.hint'), names: model.roots, collapsed: false },
+      { title: t('section.called'), hint: t('section.called.hint'), names: model.called, collapsed: !state.selectedName && !q }
     ];
     for (const s of sections) {
       const trees = [];
@@ -1530,18 +1539,10 @@ function render() {
       }
       if (!trees.length) continue;
       total += trees.length;
-      app.appendChild(createSection(s.title, s.hint, trees, `${trees.length} programme(s)`, s.collapsed));
+      app.appendChild(createSection(s.title, s.hint, trees, t('section.count.pgm', { n: trees.length }), s.collapsed));
     }
   } else {
-    const groups = [
-      { key: 'PF', title: 'Fichiers physiques / tables' },
-      { key: 'LF', title: 'Fichiers logiques / vues / index' },
-      { key: 'DSPF', title: 'Fichiers écrans (DSPF)' },
-      { key: 'PRTF', title: 'Fichiers d\'impression (PRTF)' },
-      { key: 'DTAARA', title: 'Zones et files de données' },
-      { key: 'SRVPGM', title: 'Programmes de service (*SRVPGM)' },
-      { key: 'SYS', title: 'Objets système / non résolus' }
-    ];
+    const groups = ['PF', 'LF', 'DSPF', 'PRTF', 'DTAARA', 'SRVPGM', 'SYS'].map(key => ({ key, title: t('group.' + key) }));
     for (const g of groups) {
       const typeKey = g.key === 'SRVPGM' ? 'RPG' : g.key;
       if (!state.visibleTypes.has(typeKey)) continue;
@@ -1559,12 +1560,12 @@ function render() {
       }
       if (!trees.length) continue;
       total += trees.length;
-      app.appendChild(createSection(g.title, '', trees, `${trees.length} objet(s)`, false));
+      app.appendChild(createSection(g.title, '', trees, t('section.count.obj', { n: trees.length }), false));
     }
   }
 
   if (total === 0) {
-    app.innerHTML = '<div class="empty-state">Aucun arbre ne correspond aux filtres actuels.</div>';
+    app.innerHTML = `<div class="empty-state">${esc(t('empty.noMatch'))}</div>`;
   }
 }
 
@@ -1592,13 +1593,13 @@ function createTreeCard(tree, collapsed) {
   head.innerHTML = `
     <div class="tree-card-title">
       <span class="type-badge" style="background:${col.badge}">${esc(tree.badge || col.label)}</span>
-      <span class="card-name" title="Inspecter">${esc(tree.name)}</span>
+      <span class="card-name" title="${esc(t('card.inspect'))}">${esc(tree.name)}</span>
       <span class="tree-card-desc">${tree.text ? '— ' + esc(tree.text) : ''}</span>
     </div>
     <div class="tree-card-meta">
       <span>${esc(tree.libs.join(', '))}</span>
       <span>&bull;</span>
-      <span>${countNodes(tree)} lien(s)${tree.capped ? ' (tronqué)' : ''}</span>
+      <span>${esc(t('card.links', { n: countNodes(tree) }))}${tree.capped ? esc(t('card.truncated')) : ''}</span>
       <span class="chevron">${collapsed ? '▸' : '▾'}</span>
     </div>`;
   head.querySelector('.card-name').addEventListener('click', (ev) => {
@@ -1674,19 +1675,19 @@ function renderDrawer() {
   const col = COLORS[o.type] || COLORS.SYS;
 
   const libLine = o.library
-    ? `Bibliothèque <b class="mono">${esc(o.library)}</b>`
-    : (o.libs.size ? `Bibliothèque non résolue (référencée via <span class="mono">${esc(Array.from(o.libs).join(', '))}</span>)` : 'Bibliothèque inconnue');
+    ? t('drawer.library', { lib: esc(o.library) })
+    : (o.libs.size ? t('drawer.libraryUnresolved', { libs: esc(Array.from(o.libs).join(', ')) }) : esc(t('drawer.libraryUnknown')));
   document.getElementById('drawerHead').innerHTML = `
     <div class="drawer-title-row">
       <div class="drawer-title">
         <span class="type-badge" style="background:${col.badge}">${esc(o.badge || col.label)}</span>
         <h3>${esc(name)}</h3>
       </div>
-      <button class="drawer-close" id="drawerClose" title="Fermer (Échap)">&times;</button>
+      <button class="drawer-close" id="drawerClose" title="${esc(t('drawer.close'))}">&times;</button>
     </div>
-    <div class="drawer-sub">${esc(TYPE_NAMES[o.type] || '')}${o.otype ? ' · ' + esc(o.otype) : ''} · ${libLine}</div>
+    <div class="drawer-sub">${esc(typeName(o.type))}${o.otype ? ' · ' + esc(o.otype) : ''} · ${libLine}</div>
     ${o.text ? `<div class="drawer-text">${esc(o.text)}</div>` : ''}
-    ${m && m.alsoIn && m.alsoIn.length ? `<div class="drawer-also">Existe aussi dans : <span class="mono">${esc(m.alsoIn.join(', '))}</span> (masqué par la priorité de la liste)</div>` : ''}`;
+    ${m && m.alsoIn && m.alsoIn.length ? `<div class="drawer-also">${t('drawer.alsoIn', { libs: esc(m.alsoIn.join(', ')) })}</div>` : ''}`;
   document.getElementById('drawerClose').addEventListener('click', closeDrawer);
 
   const canFields = FIELD_TYPES.has(o.type);
@@ -1695,7 +1696,7 @@ function renderDrawer() {
     b.classList.toggle('active', b.dataset.tab === state.drawer.tab);
     if (b.dataset.tab === 'fields') {
       b.disabled = !canFields;
-      b.title = canFields ? '' : 'Disponible pour les PF, LF, DSPF et PRTF';
+      b.title = canFields ? '' : t('drawer.fieldsOnly');
     }
   });
 
@@ -1708,46 +1709,48 @@ function renderPropsTab(body, o) {
   const m = o.meta;
   let html = '';
   if (m) {
+    const dt = (key) => `<dt>${esc(t(key))}</dt>`;
     html += `<dl class="prop-grid">
-      <dt>Bibliothèque</dt><dd class="mono">${esc(m.library)}</dd>
-      <dt>Type / Attribut</dt><dd class="mono">${esc(m.objType)} ${esc(m.objAttribute)}${m.sqlObjectType ? ' · SQL ' + esc(m.sqlObjectType) : ''}</dd>
-      <dt>Propriétaire</dt><dd class="mono">${esc(dash(m.objOwner))}</dd>
-      <dt>Taille</dt><dd>${esc(formatSize(m.objSize))}</dd>
-      <dt>Création</dt><dd>${esc(dash(m.objCreated))}</dd>
-      <dt>Dernière modification</dt><dd>${esc(dash(m.changeTimestamp))}</dd>
-      <dt>Dernière utilisation</dt><dd>${esc(dash(m.lastUsedTimestamp))}</dd>
-      <dt>Jours d'utilisation</dt><dd>${esc(dash(m.daysUsedCount))}</dd>
+      ${dt('prop.library')}<dd class="mono">${esc(m.library)}</dd>
+      ${dt('prop.type')}<dd class="mono">${esc(m.objType)} ${esc(m.objAttribute)}${m.sqlObjectType ? ' · SQL ' + esc(m.sqlObjectType) : ''}</dd>
+      ${dt('prop.owner')}<dd class="mono">${esc(dash(m.objOwner))}</dd>
+      ${dt('prop.size')}<dd>${esc(formatSize(m.objSize))}</dd>
+      ${dt('prop.created')}<dd>${esc(dash(m.objCreated))}</dd>
+      ${dt('prop.changed')}<dd>${esc(dash(m.changeTimestamp))}</dd>
+      ${dt('prop.lastUsed')}<dd>${esc(dash(m.lastUsedTimestamp))}</dd>
+      ${dt('prop.daysUsed')}<dd>${esc(dash(m.daysUsedCount))}</dd>
     </dl>`;
     if (m.sourceFile || m.sourceMember) {
       const canOpen = serverConfig.canOpenSource && serverConfig.connected && m.sourceLibrary && m.sourceFile && m.sourceMember;
-      html += `<div class="block"><h4>Source</h4><div class="src-line"><span class="src">${esc(m.sourceLibrary || '?')}/${esc(m.sourceFile || '?')}(${esc(m.sourceMember || '?')})</span>` +
-        (canOpen ? `<button class="btn primary small" data-open-source="${esc(o.name)}" title="Ouvrir le membre source dans l'éditeur">Ouvrir le source</button>` : '') +
+      html += `<div class="block"><h4>${esc(t('block.source'))}</h4><div class="src-line"><span class="src">${esc(m.sourceLibrary || '?')}/${esc(m.sourceFile || '?')}(${esc(m.sourceMember || '?')})</span>` +
+        (canOpen ? `<button class="btn primary small" data-open-source="${esc(o.name)}" title="${esc(t('source.open.member'))}">${esc(t('source.open'))}</button>` : '') +
         '</div></div>';
     }
     if (!(m.sourceFile || m.sourceMember) && PROGRAM_OBJTYPES.has(m.objType)) {
       // Programme ILE : la source est enregistrée par module (BOUND_MODULE_INFO), lue à la demande
-      html += `<div class="block"><h4>Source</h4><div id="modulesBox"></div></div>`;
+      html += `<div class="block"><h4>${esc(t('block.source'))}</h4><div id="modulesBox"></div></div>`;
     }
   } else {
-    html += `<div class="muted">Aucune métadonnée DSPOBJD : l'objet n'a pas été trouvé dans les bibliothèques scannées${dataset && dataset.source === 'import' && !Object.keys(dataset.objectsMeta || {}).length ? ' (import JSON sans métadonnées)' : ''}.</div>`;
-    if (o.libs && o.libs.size) html += `<div class="block"><h4>Bibliothèque(s) indiquée(s) par DSPPGMREF</h4><span class="src">${esc(Array.from(o.libs).join(', '))}</span></div>`;
+    const noMetaImport = dataset && dataset.source === 'import' && !Object.keys(dataset.objectsMeta || {}).length;
+    html += `<div class="muted">${esc(t('prop.noMeta', { suffix: noMetaImport ? t('prop.noMeta.import') : '' }))}</div>`;
+    if (o.libs && o.libs.size) html += `<div class="block"><h4>${esc(t('block.refLibs'))}</h4><span class="src">${esc(Array.from(o.libs).join(', '))}</span></div>`;
   }
 
   const based = model.basedOn.get(o.name) || [];
   const deps = model.dependents.get(o.name) || [];
   if (based.length) {
-    html += `<div class="block"><h4>Basé sur</h4><div class="link-list">${based.map(b => objLink(b.name, b.library)).join('')}</div></div>`;
+    html += `<div class="block"><h4>${esc(t('block.basedOn'))}</h4><div class="link-list">${based.map(b => objLink(b.name, b.library)).join('')}</div></div>`;
   }
   if (deps.length) {
-    html += `<div class="block"><h4>Fichiers dépendants (${deps.length})</h4><div class="link-list">${deps.map(d => objLink(d.name, d.library)).join('')}</div></div>`;
+    html += `<div class="block"><h4>${esc(t('block.dependents', { n: deps.length }))}</h4><div class="link-list">${deps.map(d => objLink(d.name, d.library)).join('')}</div></div>`;
   }
   if (o.formats && o.formats.size) {
-    html += `<div class="block"><h4>Formats utilisés</h4><span class="src">${esc(Array.from(o.formats).join(', '))}</span></div>`;
+    html += `<div class="block"><h4>${esc(t('block.formats'))}</h4><span class="src">${esc(Array.from(o.formats).join(', '))}</span></div>`;
   }
 
   const callers = (model.reverse.get(o.name) || []).slice().sort((a, b) => a.from.localeCompare(b.from));
-  html += `<div class="block"><h4>Utilisé par (${callers.length})</h4>` +
-    (callers.length ? `<div class="link-list">${callers.map(c => objLink(c.from, usageText(c.usages))).join('')}</div>` : '<span class="muted">Aucun programme scanné ne le référence.</span>') +
+  html += `<div class="block"><h4>${esc(t('block.usedBy', { n: callers.length }))}</h4>` +
+    (callers.length ? `<div class="link-list">${callers.map(c => objLink(c.from, usageText(c.usages))).join('')}</div>` : `<span class="muted">${esc(t('block.usedBy.none'))}</span>`) +
     '</div>';
 
   const pObj = model.pgms.get(o.name);
@@ -1757,8 +1760,8 @@ function renderPropsTab(body, o) {
       const tb = TYPE_ORDER[(model.objects.get(b.target) || {}).type] || 99;
       return ta !== tb ? ta - tb : a.target.localeCompare(b.target);
     });
-    html += `<div class="block"><h4>Références (${refs.length})</h4>` +
-      (refs.length ? `<div class="link-list">${refs.map(r => objLink(r.target, usageText(Array.from(r.usages)))).join('')}</div>` : '<span class="muted">Aucune référence.</span>') +
+    html += `<div class="block"><h4>${esc(t('block.refs', { n: refs.length }))}</h4>` +
+      (refs.length ? `<div class="link-list">${refs.map(r => objLink(r.target, usageText(Array.from(r.usages)))).join('')}</div>` : `<span class="muted">${esc(t('block.refs.none'))}</span>`) +
       '</div>';
   }
   body.innerHTML = html;
@@ -1783,11 +1786,11 @@ async function loadModules(box, o) {
   const cached = modulesCache.get(key);
   if (cached) { drawModules(box, o, cached); return; }
   if (!canQueryIbmi()) {
-    box.innerHTML = `<span class="muted">Programme ILE : la source est enregistrée pour chaque module et se lit sur l'IBM i.</span>` +
-      (IN_VSCODE ? '' : ' <button class="btn light small" data-action="connect">Se connecter</button>');
+    box.innerHTML = `<span class="muted">${esc(t('modules.needConnection'))}</span>` +
+      (IN_VSCODE ? '' : ` <button class="btn light small" data-action="connect">${esc(t('common.connect'))}</button>`);
     return;
   }
-  box.innerHTML = '<div class="modal-status"><span class="spinner"></span> Lecture des modules (BOUND_MODULE_INFO)…</div>';
+  box.innerHTML = `<div class="modal-status"><span class="spinner"></span> ${esc(t('modules.loading'))}</div>`;
   try {
     const res = await apiWithSession('/api/modules', { library: m.library, program: m.objName, objectType: m.objType });
     if (!res.warning) modulesCache.set(key, res);
@@ -1804,19 +1807,19 @@ function moduleSourceText(md) {
 }
 
 function drawModules(box, o, res) {
-  if (res.warning) { box.innerHTML = `<div class="warn-line">${esc(res.warning)}</div>`; return; }
+  if (res.warning) { box.innerHTML = `<div class="warn-line">${esc(msgText(res.warning))}</div>`; return; }
   const mods = res.modules || [];
-  if (!mods.length) { box.innerHTML = '<span class="muted">Aucune source enregistrée pour ce programme.</span>'; return; }
+  if (!mods.length) { box.innerHTML = `<span class="muted">${esc(t('modules.none'))}</span>`; return; }
   const canOpen = serverConfig.canOpenSource && serverConfig.connected;
   const several = mods.length > 1;
-  box.innerHTML = (several ? `<div class="muted" style="margin-bottom:6px">${mods.length} modules liés :</div>` : '') +
+  box.innerHTML = (several ? `<div class="muted" style="margin-bottom:6px">${esc(t('modules.count', { n: mods.length }))}</div>` : '') +
     mods.map((md, i) => {
       const src = moduleSourceText(md);
       return `<div class="src-line module-line">` +
-        (several ? `<span class="mono module-name" title="Module ${esc(md.module)}">${esc(md.module)}</span>` : '') +
+        (several ? `<span class="mono module-name" title="${esc(t('modules.module', { name: md.module }))}">${esc(md.module)}</span>` : '') +
         (md.attribute ? `<span class="mini-attr">${esc(md.attribute)}</span>` : '') +
-        (src ? `<span class="src"${md.sourceChanged ? ` title="Source modifiée le ${esc(md.sourceChanged)}"` : ''}>${esc(src)}</span>` : '<span class="muted">source inconnue</span>') +
-        (canOpen && src ? `<button class="btn primary small" data-open-module="${i}" title="Ouvrir ${md.streamFile ? 'le fichier IFS' : 'le membre source'} dans l'éditeur">Ouvrir</button>` : '') +
+        (src ? `<span class="src"${md.sourceChanged ? ` title="${esc(t('modules.changed', { date: md.sourceChanged }))}"` : ''}>${esc(src)}</span>` : `<span class="muted">${esc(t('modules.unknownSource'))}</span>`) +
+        (canOpen && src ? `<button class="btn primary small" data-open-module="${i}" title="${esc(t(md.streamFile ? 'source.open.stmf' : 'source.open.member'))}">${esc(t('modules.open'))}</button>` : '') +
         '</div>';
     }).join('');
 }
@@ -1837,12 +1840,12 @@ async function renderFieldsTab(body, o) {
   if (cached) { drawFields(body, o, cached); return; }
 
   if (!conn.sessionId && !conn.password && !serverConfig.mock && !serverConfig.passwordless) {
-    body.innerHTML = `<div class="muted">La structure est lue en direct sur l'IBM i (DSPFFD).</div>
-      <button class="btn primary" style="margin-top:10px" data-action="connect">Se connecter</button>`;
+    body.innerHTML = `<div class="muted">${esc(t('fields.needConnection'))}</div>
+      <button class="btn primary" style="margin-top:10px" data-action="connect">${esc(t('common.connect'))}</button>`;
     return;
   }
 
-  body.innerHTML = '<div class="modal-status"><span class="spinner"></span> Lecture de la structure (DSPFFD / DSPFD)…</div>';
+  body.innerHTML = `<div class="modal-status"><span class="spinner"></span> ${esc(t('fields.loading'))}</div>`;
   try {
     const res = await apiWithSession('/api/fields', {
       library: lib,
@@ -1855,33 +1858,36 @@ async function renderFieldsTab(body, o) {
   } catch (err) {
     if (state.drawer.name !== o.name) return;
     body.innerHTML = `<div class="err-line">${esc(err.message)}</div>` +
-      (err.code === 'NO_CREDENTIALS' ? '<button class="btn primary" style="margin-top:10px" data-action="connect">Se connecter</button>' : '');
+      (err.code === 'NO_CREDENTIALS' ? `<button class="btn primary" style="margin-top:10px" data-action="connect">${esc(t('common.connect'))}</button>` : '');
   }
 }
 
 function drawFields(body, o, res) {
   state.drawer.fieldsRes = res;
   if (res.notFound) {
-    body.innerHTML = `<div class="err-line">${esc(res.error || 'Fichier introuvable.')}</div>`;
+    body.innerHTML = `<div class="err-line">${esc(msgText(res.error) || t('fields.notFound'))}</div>`;
     return;
   }
   const keyMap = new Map();
   for (const k of res.keys || []) if (!keyMap.has(k.columnName)) keyMap.set(k.columnName, k);
   const ap = res.accessPath;
   const apText = !ap ? '' : ap.type === 'K'
-    ? `Chemin d'accès indexé${ap.unique ? ' <b>unique</b>' : ''} · clés : ${(res.keys || []).map(k => `<span class="mono">${esc(k.columnName)}</span>${k.ordering === 'D' ? ' ↓' : ''}`).join(', ')}`
-    : `Chemin d'accès : ${ap.type === 'A' ? 'séquence d\'arrivée (non indexé)' : esc(ap.type)}`;
+    ? t('fields.apKeyed', {
+      unique: ap.unique ? t('fields.unique') : '',
+      keys: (res.keys || []).map(k => `<span class="mono">${esc(k.columnName)}</span>${k.ordering === 'D' ? ' ↓' : ''}`).join(', ')
+    })
+    : t('fields.apOther', { type: ap.type === 'A' ? esc(t('fields.apArrival')) : esc(ap.type) });
   const formats = Array.from(new Set(res.fields.map(f => f.format)));
 
   body.innerHTML = `
     <div class="fields-toolbar">
-      <input type="text" id="fieldSearch" placeholder="Filtrer les champs (nom ou libellé)…" value="${esc(state.drawer.fieldSearch)}">
+      <input type="text" id="fieldSearch" placeholder="${esc(t('fields.search'))}" value="${esc(state.drawer.fieldSearch)}">
       <span class="muted" id="fieldCount"></span>
     </div>
-    <div class="ap-summary">Bibliothèque <span class="mono">${esc(res.library)}</span>${apText ? ' · ' + apText : ''}</div>
-    ${(res.warnings || []).map(w => `<div class="warn-line">${esc(w)}</div>`).join('')}
+    <div class="ap-summary">${t('fields.library', { lib: esc(res.library) })}${apText ? ' · ' + apText : ''}</div>
+    ${(res.warnings || []).map(w => `<div class="warn-line">${esc(msgText(w))}</div>`).join('')}
     <table class="fields">
-      <thead><tr><th>#</th><th>Clé</th><th>Nom</th><th>Type</th><th>Pos.</th><th>Libellé / Texte</th></tr></thead>
+      <thead><tr><th>#</th>${['key', 'name', 'type', 'pos', 'text'].map(c => `<th>${esc(t('fields.col.' + c))}</th>`).join('')}</tr></thead>
       <tbody id="fieldsBody"></tbody>
     </table>`;
 
@@ -1895,11 +1901,10 @@ function drawFields(body, o, res) {
         f.systemName.toUpperCase().includes(q) || (f.sqlName || '').toUpperCase().includes(q) ||
         (f.text || '').toUpperCase().includes(q) || (f.heading || '').toUpperCase().includes(q));
       if (!rows.length) continue;
-      html += `<tr class="fmt-row"><td colspan="6"><div class="fmt-head"><span>Format ${esc(fmt || '—')}</span>` +
-        `<span class="fmt-copy" data-fmt="${esc(fmt)}">Copier :` +
-        `<button class="btn light small" data-copy="tsv" title="Tableau des zones (colonnes séparées par des tabulations), à coller dans un tableur">Tableau</button>` +
-        `<button class="btn light small" data-copy="names" title="Noms des zones séparés par des virgules (liste de colonnes SQL)">Noms</button>` +
-        `<button class="btn light small" data-copy="rpg" title="Structure de données RPG en format libre (dcl-ds … template)">RPG</button>` +
+      html += `<tr class="fmt-row"><td colspan="6"><div class="fmt-head"><span>${esc(t('fields.format', { fmt: fmt || '—' }))}</span>` +
+        `<span class="fmt-copy" data-fmt="${esc(fmt)}">${esc(t('copy.label'))}` +
+        ['tsv', 'names', 'rpg'].map(kind =>
+          `<button class="btn light small" data-copy="${kind}" title="${esc(t(`copy.${kind}.title`))}">${esc(t('copy.' + kind))}</button>`).join('') +
         `</span></div></td></tr>`;
       for (const f of rows) {
         shown++;
@@ -1910,11 +1915,11 @@ function drawFields(body, o, res) {
           <td class="name">${esc(f.systemName)}${f.sqlName && f.sqlName !== f.systemName ? `<span class="sqlname">${esc(f.sqlName)}</span>` : ''}</td>
           <td class="type">${esc(typeLabel(f))}${f.nullable === 'Y' ? ' <span class="muted">null</span>' : ''}</td>
           <td class="n">${esc(dash(f.bufferPos))}</td>
-          <td class="field-text">${esc(f.text)}${f.heading && f.heading !== f.text ? `<span class="head">${esc(f.heading)}</span>` : ''}${f.refFile ? `<span class="head">Réf. ${esc(f.refFile)}${f.refField ? '.' + esc(f.refField) : ''}</span>` : ''}</td>
+          <td class="field-text">${esc(f.text)}${f.heading && f.heading !== f.text ? `<span class="head">${esc(f.heading)}</span>` : ''}${f.refFile ? `<span class="head">${esc(t('fields.ref', { ref: f.refFile + (f.refField ? '.' + f.refField : '') }))}</span>` : ''}</td>
         </tr>`;
       }
     }
-    document.getElementById('fieldsBody').innerHTML = html || '<tr><td colspan="6" class="muted">Aucun champ.</td></tr>';
+    document.getElementById('fieldsBody').innerHTML = html || `<tr><td colspan="6" class="muted">${esc(t('fields.none'))}</td></tr>`;
     document.getElementById('fieldCount').textContent = `${shown} / ${res.fields.length}`;
   };
   input.addEventListener('input', () => { state.drawer.fieldSearch = input.value; draw(); });
@@ -1963,7 +1968,7 @@ function formatAsRpg(res, fmt, fields) {
 
 function formatAsTsv(fields) {
   const clean = (v) => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
-  const rows = [['Nom', 'Nom SQL', 'Type', 'Longueur', 'Décimales', 'Position', 'Libellé', 'En-tête', 'Clé']];
+  const rows = [['name', 'sqlName', 'type', 'length', 'scale', 'pos', 'text', 'heading', 'key'].map(c => t('tsv.' + c))];
   const keys = new Map(((state.drawer.fieldsRes || {}).keys || []).map(k => [k.columnName, k]));
   for (const f of fields) {
     const k = keys.get(f.systemName);
@@ -1986,7 +1991,7 @@ async function copyText(text) {
     ta.select();
     const ok = document.execCommand('copy');
     ta.remove();
-    if (!ok) throw new Error('Le navigateur refuse l\'accès au presse-papiers.');
+    if (!ok) throw new Error(t('copy.denied'));
   }
   return { copied: true };
 }
@@ -2003,9 +2008,9 @@ async function copyFormat(button) {
   const label = button.textContent;
   try {
     await copyText(text);
-    button.textContent = 'Copié ✓';
+    button.textContent = t('copy.done');
   } catch (err) {
-    button.textContent = 'Échec';
+    button.textContent = t('copy.failed');
     button.title = err.message;
   }
   setTimeout(() => { button.textContent = label; }, 1400);
@@ -2047,7 +2052,7 @@ async function requestOpenSource(body, button) {
   try {
     await api('/api/openSource', body);
   } catch (err) {
-    alert('Ouverture du source impossible : ' + err.message);
+    alert(t('source.openFailed', { msg: err.message }));
   } finally {
     if (button) button.disabled = false;
   }
@@ -2105,14 +2110,14 @@ async function api(path, body) {
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (_) {
-    const e = new Error('Le serveur local ne répond pas. Est-il démarré (npm start) ?');
+    const e = new Error(t('api.serverDown'));
     e.code = 'SERVER_DOWN';
     throw e;
   }
   let data = null;
   try { data = await res.json(); } catch (_) { /* réponse non JSON */ }
   if (!res.ok) {
-    const e = new Error((data && data.error) || `Erreur HTTP ${res.status}`);
+    const e = new Error((data && msgText(data.key ? { key: data.key, params: data.params, text: data.error } : data.error)) || t('api.httpError', { status: res.status }));
     e.code = data && data.code;
     throw e;
   }
@@ -2130,7 +2135,7 @@ async function openSession() {
 async function apiWithSession(path, body) {
   if (!conn.sessionId) {
     if (!conn.host || (!conn.password && !serverConfig.mock && !serverConfig.hasEnvPassword && !serverConfig.passwordless)) {
-      const e = new Error('Connexion IBM i requise.');
+      const e = new Error(t('api.connectionRequired'));
       e.code = 'NO_CREDENTIALS';
       throw e;
     }
@@ -2153,15 +2158,15 @@ function updateConnPill() {
     pill.classList.toggle('on', !!serverConfig.connected);
     document.getElementById('connPillText').innerHTML = serverConfig.connected
       ? `${esc(serverConfig.user)}@${esc(serverConfig.host)} <span class="mock">· Code for IBM i</span>`
-      : 'Code for IBM i non connecté';
+      : esc(t('conn.vscodeOff'));
     document.getElementById('btnLogout').style.display = 'none';
     return;
   }
   const on = !!conn.sessionId;
   pill.classList.toggle('on', on);
   document.getElementById('connPillText').innerHTML =
-    (on ? `${esc(conn.user)}@${esc(conn.host)}` : 'Non connecté') +
-    (serverConfig.mock ? ' <span class="mock">· SIMULÉ</span>' : '');
+    (on ? `${esc(conn.user)}@${esc(conn.host)}` : esc(t('conn.notConnected'))) +
+    (serverConfig.mock ? ` <span class="mock">· ${esc(t('conn.mock'))}</span>` : '');
   document.getElementById('btnLogout').style.display = on ? '' : 'none';
 }
 
@@ -2183,16 +2188,14 @@ function openConnModal() {
   f('fPassword').value = '';
   f('mockBanner').classList.toggle('show', !!serverConfig.mock && !IN_VSCODE);
   for (const id of ['rowCreds', 'rowPassword', 'lblSecure']) f(id).style.display = IN_VSCODE ? 'none' : '';
-  f('connTitle').textContent = IN_VSCODE ? 'Scanner des bibliothèques' : 'Connexion IBM i';
+  f('connTitle').textContent = t(IN_VSCODE ? 'empty.scanLibraries' : 'header.connect');
   f('connModalSub').textContent = IN_VSCODE
     ? (serverConfig.connected
-      ? `Système connecté dans Code for IBM i : ${serverConfig.user}@${serverConfig.host}. Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.`
-      : 'Aucun système connecté : connectez-vous d\'abord à un IBM i dans Code for IBM i.')
-    : 'Le scan exécute DSPPGMREF, DSPOBJD et DSPDBR sur les bibliothèques indiquées.';
-  f('fPasswordHelp').textContent = conn.sessionId
-    ? 'Déjà connecté : laissez vide pour réutiliser la session en cours.'
-    : (serverConfig.mock ? 'Mode simulé : n\'importe quel mot de passe (« bad » simule un refus).'
-      : (serverConfig.hasEnvPassword ? 'Laissez vide pour utiliser le mot de passe du fichier .env.' : 'Conservé uniquement en mémoire pendant la session, jamais enregistré.'));
+      ? t('modal.subVscode', { target: `${serverConfig.user}@${serverConfig.host}` })
+      : t('modal.subVscodeOff'))
+    : t('modal.sub');
+  f('fPasswordHelp').textContent = t(conn.sessionId ? 'modal.pwd.session'
+    : (serverConfig.mock ? 'modal.pwd.mock' : (serverConfig.hasEnvPassword ? 'modal.pwd.env' : 'modal.pwd.memory')));
   setConnError('');
   setConnStatus('');
   connModal.classList.add('show');
@@ -2213,14 +2216,8 @@ function setConnStatus(text, busy) {
   document.getElementById('connStatus').innerHTML = text ? `${busy ? '<span class="spinner"></span>' : ''}<span>${esc(text)}</span>` : '';
 }
 
-const ERROR_HINTS = {
-  AUTH_FAILED: 'Vérifiez le profil et le mot de passe (attention aux majuscules et au verrouillage après plusieurs échecs).',
-  HOST_UNREACHABLE: 'Vérifiez l\'adresse, le VPN et que les serveurs hôtes sont démarrés (STRHOSTSVR *ALL, ports 8470-8476 / 9470-9476 en TLS).',
-  JAVA_MISSING: 'Installez un JDK 11+ puis, dans le dossier du projet : export JAVA_HOME=$(/usr/libexec/java_home) && npm install',
-  SERVER_DOWN: 'Lancez « npm start » dans le dossier du projet.',
-  BAD_REQUEST: 'Les noms IBM i comportent 10 caractères maximum : lettres, chiffres, @ # $ _.',
-  NOT_CONNECTED: 'Ouvrez la vue IBM i (barre latérale) et connectez-vous à un système, puis relancez le scan.'
-};
+/** Conseil affiché sous une erreur de connexion ou de scan, selon son code. */
+const errorHint = (code) => (code && I18N.has('hint.' + code) ? t('hint.' + code) : '');
 
 document.getElementById('connForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -2233,16 +2230,16 @@ document.getElementById('connForm').addEventListener('submit', async (ev) => {
   const forceRefresh = f('fForce').checked;
 
   if (IN_VSCODE && !serverConfig.connected) {
-    setConnError('Aucun système connecté dans Code for IBM i.', ERROR_HINTS.NOT_CONNECTED);
+    setConnError(t('modal.err.noSystem'), errorHint('NOT_CONNECTED'));
     return;
   }
   if (!host || !user || !libraries.length) {
-    setConnError(IN_VSCODE ? 'Indiquez au moins une bibliothèque.' : 'Renseignez l\'hôte, le profil et au moins une bibliothèque.');
+    setConnError(t(IN_VSCODE ? 'modal.err.needLibrary' : 'modal.err.needAll'));
     return;
   }
   const bad = libraries.filter(l => !/^[A-Z@#$][A-Z0-9@#$_]{0,9}$/.test(l));
   if (bad.length) {
-    setConnError(`Nom(s) de bibliothèque invalide(s) : ${bad.join(', ')}`, ERROR_HINTS.BAD_REQUEST);
+    setConnError(t('modal.err.badLibraries', { list: bad.join(', ') }), errorHint('BAD_REQUEST'));
     return;
   }
 
@@ -2259,12 +2256,12 @@ document.getElementById('connForm').addEventListener('submit', async (ev) => {
       Object.assign(conn, { sessionId: null, host, user, secure, password });
       fieldsCache.clear();
       modulesCache.clear();
-      if (!IN_VSCODE) tick(`Connexion à ${host}…`);
+      if (!IN_VSCODE) tick(t('modal.connecting', { host }));
       await openSession();
     }
     savePrefs({ host, user, libraries, secure });
 
-    const label = `Scan de ${libraries.length} bibliothèque(s) : DSPPGMREF, DSPOBJD, DSPDBR…`;
+    const label = t('modal.scanning', { n: libraries.length });
     tick(label);
     scanTimer = setInterval(() => tick(label), 1000);
     const data = await apiWithSession('/api/scan', { libraries, forceRefresh });
@@ -2280,7 +2277,7 @@ document.getElementById('connForm').addEventListener('submit', async (ev) => {
       conn.sessionId = null;
       updateConnPill();
     }
-    setConnError(err.message, ERROR_HINTS[err.code]);
+    setConnError(err.message, errorHint(err.code));
   } finally {
     btn.disabled = false;
   }
@@ -2334,15 +2331,15 @@ document.getElementById('jsonFileInput').addEventListener('change', (e) => {
         loadDataset({
           pgmref: parsed,
           source: 'import',
-          warnings: ['Import d\'un tableau DSPPGMREF brut : sans métadonnées DSPOBJD, la classification des fichiers est limitée (objets en gris). Un scan IBM i ou un JSON exporté par l\'application donne le résultat complet.']
+          warnings: [{ key: 'import.rawWarning', params: {}, text: t('import.rawWarning') }]
         });
       } else if (parsed && Array.isArray(parsed.pgmref)) {
         loadDataset({ ...parsed, source: 'import' });
       } else {
-        throw new Error('format attendu : export de l\'application ou tableau de lignes DSPPGMREF.');
+        throw new Error(t('import.badFormat'));
       }
     } catch (err) {
-      alert('Erreur de lecture du JSON : ' + err.message);
+      alert(t('import.failed', { msg: err.message }));
     }
     e.target.value = '';
   };
@@ -2357,7 +2354,7 @@ document.getElementById('btnExport').addEventListener('click', () => {
   const content = JSON.stringify(data, null, 1);
   if (IN_VSCODE) {
     // Les webviews ne téléchargent pas de fichiers : l'extension ouvre « Enregistrer sous »
-    api('/api/saveFile', { filename, content }).catch(err => alert('Export impossible : ' + err.message));
+    api('/api/saveFile', { filename, content }).catch(err => alert(t('export.failed', { msg: err.message })));
     return;
   }
   const blob = new Blob([content], { type: 'application/json' });
@@ -2485,10 +2482,12 @@ function handleHostEvent(m) {
     serverConfig = { mock: false, offline: true };
   }
   if (IN_VSCODE) {
-    document.getElementById('btnConnect').textContent = 'Scanner';
+    document.getElementById('btnConnect').textContent = t('header.scan');
     vscodeApi.postMessage({ type: 'ready' });
   }
   updateConnPill();
+  updateHeaderStats();
+  renderLibraryFilter();
   render();
   if (!dataset && !serverConfig.offline && !(IN_VSCODE && serverConfig.pendingScan)) openConnModal();
 })();

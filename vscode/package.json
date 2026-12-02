@@ -1,8 +1,8 @@
 {
   "name": "ibmi-reference-explorer",
   "displayName": "IBM i Reference Explorer",
-  "description": "Arbres Programmes ↔ Fichiers (DSPPGMREF), métadonnées DSPOBJD, champs et clés DSPFFD / DSPFD, relations PF ↔ LF, sur la connexion Code for IBM i.",
-  "version": "0.3.0",
+  "description": "%description%",
+  "version": "0.4.0",
   "publisher": "remystreich",
   "license": "UNLICENSED",
   "private": true,
@@ -29,13 +29,13 @@
     "commands": [
       {
         "command": "ibmiExplorer.open",
-        "title": "Ouvrir l'explorateur de références",
+        "title": "%command.open.title%",
         "category": "IBM i Reference Explorer",
         "icon": "$(type-hierarchy)"
       },
       {
         "command": "ibmiExplorer.scanLibrary",
-        "title": "Explorer les références (DSPPGMREF)",
+        "title": "%command.scanLibrary.title%",
         "category": "IBM i Reference Explorer",
         "icon": "$(type-hierarchy)"
       }

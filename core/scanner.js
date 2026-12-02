@@ -7,15 +7,7 @@
 
 const { firstLine, errorText } = require('./connection');
 const { CACHE_VERSION } = require('./cache');
-
-const KNOWN_MSG = {
-  CPF3033: 'aucun programme trouvé',
-  CPF3012: 'aucun objet trouvé',
-  CPF3052: 'aucun objet trouvé',
-  CPF9810: 'bibliothèque introuvable',
-  CPF9820: 'bibliothèque non autorisée',
-  CPF9822: 'objet non autorisé'
-};
+const { message, has } = require('./i18n');
 
 const PROGRAM_TYPES = { P: '*PGM', V: '*SRVPGM', Q: '*QRYDFN', S: '*SQLPKG', M: '*MODULE' };
 
@@ -73,9 +65,12 @@ function num(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Avertissement d'une étape en échec ; les messages IBM i courants ont une raison traduite (clé cpf.<id>). */
 function describeFailure(lib, step, res) {
-  const known = KNOWN_MSG[res.id];
-  return `${lib} — ${step} : ${known ? `${known} (${res.id})` : (res.id ? res.id + ' ' : '') + firstLine(res.error)}`;
+  if (res.id && has('cpf.' + res.id)) {
+    return message('warn.stepKnown', { lib, step, reason: { key: 'cpf.' + res.id }, id: res.id });
+  }
+  return message('warn.step', { lib, step, detail: (res.id ? res.id + ' ' : '') + firstLine(res.error) });
 }
 
 /** Étapes A, B, C : DSPPGMREF de chaque bibliothèque vers QTEMP/REFPGM puis lecture. */
@@ -130,7 +125,7 @@ async function readObjectsMeta(conn, libraries, warnings) {
     try {
       rows = await conn.query(OBJSTAT_SQL, [lib]);
     } catch (err) {
-      warnings.push(`${lib} — OBJECT_STATISTICS : ${firstLine(errorText(err))}`);
+      warnings.push(message('warn.step', { lib, step: 'OBJECT_STATISTICS', detail: firstLine(errorText(err)) }));
       continue;
     }
     for (const r of rows) {
@@ -182,7 +177,7 @@ async function readBindings(conn, libraries, warnings) {
         });
       }
     } catch (err) {
-      warnings.push(`Liaisons *SRVPGM indisponibles (QSYS2.BOUND_SRVPGM_INFO) : ${firstLine(errorText(err))}`);
+      warnings.push(message('warn.bindings', { detail: firstLine(errorText(err)) }));
       break; // même cause pour toutes les bibliothèques
     }
   }

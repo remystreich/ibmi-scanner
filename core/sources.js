@@ -13,8 +13,9 @@
  * membre avec le bon langage.
  */
 
-const { AppError, ibmiName } = require('./validate');
+const { appError, ibmiName } = require('./validate');
 const { errorText, firstLine } = require('./connection');
+const { message } = require('./i18n');
 
 const SOURCE_TYPE_SQL = `
   SELECT TRIM(SOURCE_TYPE) AS SOURCE_TYPE
@@ -39,9 +40,9 @@ const str = (v) => (v == null ? '' : String(v).trim());
  *          path au format Code for IBM i : LIB/FICHIER/MEMBRE.TYPE
  */
 async function resolveSourceMember(conn, { library, file, member, fallbackType }) {
-  const lib = ibmiName(library, 'Bibliothèque source');
-  const spf = ibmiName(file, 'Fichier source');
-  const mbr = ibmiName(member, 'Membre source');
+  const lib = ibmiName(library, 'label.srcLibrary');
+  const spf = ibmiName(file, 'label.srcFile');
+  const mbr = ibmiName(member, 'label.srcMember');
   let sourceType = '';
   try {
     const rows = await conn.query(SOURCE_TYPE_SQL, [lib, spf, mbr]);
@@ -59,7 +60,7 @@ function streamFilePath(value) {
   const v = String(value == null ? '' : value).trim();
   // eslint-disable-next-line no-control-regex
   if (!v.startsWith('/') || v.length > 5000 || /[\u0000-\u001f\u007f]/.test(v) || /(^|\/)\.\.(\/|$)/.test(v)) {
-    throw new AppError('BAD_REQUEST', 'Chemin de fichier source IFS invalide.');
+    throw appError('BAD_REQUEST', 'err.badStreamFile');
   }
   return v;
 }
@@ -70,11 +71,11 @@ function streamFilePath(value) {
  *          sourceLibrary, sourceFile, sourceMember, streamFile, sourceChanged }>, warning? }>}
  */
 async function listBoundModules(conn, { library, program, objectType }) {
-  const lib = ibmiName(library, 'Bibliothèque');
-  const pgm = ibmiName(program, 'Programme');
+  const lib = ibmiName(library, 'label.library');
+  const pgm = ibmiName(program, 'label.program');
   const type = String(objectType || '*PGM').trim().toUpperCase();
   if (!PROGRAM_OBJECT_TYPES.includes(type)) {
-    throw new AppError('BAD_REQUEST', 'Type d\'objet invalide : *PGM ou *SRVPGM attendu.');
+    throw appError('BAD_REQUEST', 'err.badObjectType');
   }
   let rows;
   try {
@@ -82,7 +83,7 @@ async function listBoundModules(conn, { library, program, objectType }) {
   } catch (err) {
     return {
       library: lib, program: pgm, objectType: type, modules: [],
-      warning: `Modules indisponibles (QSYS2.BOUND_MODULE_INFO) : ${firstLine(errorText(err))}`
+      warning: message('warn.modules', { detail: firstLine(errorText(err)) })
     };
   }
   const modules = rows.map(r => {

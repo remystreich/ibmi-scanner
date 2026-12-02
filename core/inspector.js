@@ -7,6 +7,7 @@
 
 const { isIbmiName } = require('./validate');
 const { firstLine, errorText } = require('./connection');
+const { message } = require('./i18n');
 
 const DB_ATTRS = new Set(['PF', 'LF', 'PF-DTA', 'LF-DTA', 'TABLE', 'VIEW', 'INDEX']);
 
@@ -120,7 +121,7 @@ async function readKeys(conn, lib, file, warnings) {
   await conn.tryCmd('DLTF FILE(QTEMP/ACCP)');
   const res = await conn.tryCmd(`DSPFD FILE(${lib}/${file}) TYPE(*ACCPTH) OUTPUT(*OUTFILE) OUTFILE(QTEMP/ACCP)`);
   if (!res.ok) {
-    warnings.push(`Clés indisponibles (DSPFD *ACCPTH) : ${res.id ? res.id + ' ' : ''}${firstLine(res.error)}`);
+    warnings.push(message('warn.keys', { detail: `${res.id ? res.id + ' ' : ''}${firstLine(res.error)}` }));
     return { accessPath: null, keys: [] };
   }
   const rows = await conn.query('SELECT * FROM QTEMP.ACCP');
@@ -163,7 +164,7 @@ async function describeFile(conn, { library, file, objAttribute, libraries }) {
         const rows = await conn.query(SYSCOLUMNS_SQL, [lib, file]);
         if (rows.length) {
           fields = rows.map(mapSysColumnsRow);
-          warnings.push(`DSPFFD indisponible (${ffd.id || firstLine(ffd.error)}), colonnes lues dans QSYS2.SYSCOLUMNS2.`);
+          warnings.push(message('warn.ffdFallback', { detail: ffd.id || firstLine(ffd.error) }));
         }
       } catch (err) {
         lastError = firstLine(errorText(err));
@@ -188,7 +189,11 @@ async function describeFile(conn, { library, file, objAttribute, libraries }) {
     fields: [],
     warnings,
     notFound: true,
-    error: `Fichier ${file} introuvable dans ${candidates.join(', ') || 'aucune bibliothèque'}${lastError ? ' (' + lastError + ')' : ''}.`
+    error: message('err.fileNotFound', {
+      file,
+      libs: candidates.length ? candidates.join(', ') : { key: 'err.noLibrary' },
+      detail: lastError ? ` (${lastError})` : ''
+    })
   };
 }
 

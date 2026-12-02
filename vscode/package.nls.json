@@ -1,0 +1,5 @@
+{
+  "description": "Programs ↔ Files trees (DSPPGMREF), DSPOBJD metadata, DSPFFD / DSPFD fields and keys, PF ↔ LF relations, on the Code for IBM i connection.",
+  "command.open.title": "Open the reference explorer",
+  "command.scanLibrary.title": "Explore references (DSPPGMREF)"
+}

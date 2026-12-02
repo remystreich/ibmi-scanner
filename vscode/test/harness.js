@@ -4,7 +4,7 @@
  * Banc d'essai : affiche le panneau de l'extension dans un navigateur, sans VS Code ni IBM i.
  * L'extension tourne avec un faux VS Code et un faux Code for IBM i (jeu de données simulé).
  *
- *   npm run vscode:harness   →   http://127.0.0.1:3998
+ *   npm run vscode:harness   →   http://127.0.0.1:3998   (VSCODE_LANG=en : VS Code en anglais)
  *
  * Boutons du bandeau : connecter / déconnecter le faux Code for IBM i, simuler le menu
  * contextuel « Explorer les références » sur une bibliothèque.
@@ -14,7 +14,8 @@ const http = require('http');
 const { createFakeHost } = require('./fakeHost');
 
 const PORT = Number(process.env.PORT) || 3998;
-const host = createFakeHost();
+// Langue simulée de VS Code : VSCODE_LANG=en npm run vscode:harness
+const host = createFakeHost({ language: process.env.VSCODE_LANG || 'fr' });
 const ext = host.loadExtension();
 ext.activate(host.context);
 

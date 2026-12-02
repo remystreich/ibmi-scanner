@@ -10,7 +10,7 @@
  * et le même QTEMP que les requêtes.
  */
 
-const { AppError } = require('./validate');
+const { AppError, appError } = require('./validate');
 
 function firstLine(s) {
   return String(s || '').split('\n')[0].slice(0, 300);
@@ -54,24 +54,28 @@ function messageId(err) {
   return sql ? sql[0] : '';
 }
 
-/** Convertit une erreur JDBC / Java / SQL en AppError lisible. */
+/**
+ * Convertit une erreur JDBC / Java / SQL en AppError lisible.
+ * @param {string} [context] clé de traduction du contexte (ex. « ctx.connection »)
+ */
 function toAppError(err, context) {
   if (err instanceof AppError) return err;
   const text = errorText(err);  // affiché
   // Détection sur le texte brut : il garde les noms d'exceptions Java (UnknownHostException…)
   const low = `${err && err.message} ${err && err.cause && err.cause.message} ${text}`.toLowerCase();
-  const prefix = context ? context + ' : ' : '';
 
   if (/password|mot de passe|cpf2234|cpf22e2|cpf22e3|cpf22e4|cpf22e5|user id is not known|user profile .*disabled|profil.*désactivé|not authorized to sign/i.test(text)) {
-    return new AppError('AUTH_FAILED', 'Connexion refusée par l\'IBM i (profil ou mot de passe incorrect, expiré ou désactivé). ' + firstLine(text));
+    return appError('AUTH_FAILED', 'err.auth', { detail: firstLine(text) });
   }
   if (/unknownhost|connection refused|connect timed out|no route to host|communications error|network is unreachable|connectexception|sockettimeout|host .* not found|cannot establish the connection/i.test(low)) {
-    return new AppError('HOST_UNREACHABLE', 'Impossible de joindre l\'hôte IBM i (adresse, réseau/VPN ou serveurs hôtes arrêtés). ' + firstLine(text));
+    return appError('HOST_UNREACHABLE', 'err.unreachable', { detail: firstLine(text) });
   }
   if (/libjvm|could not (find|create) (java|the java virtual machine|jvm)|nodejavabridge|unsatisfiedlinkerror|java_home|noclassdeffounderror/i.test(low)) {
-    return new AppError('JAVA_MISSING', 'Erreur du pont Java : ' + firstLine(text));
+    return appError('JAVA_MISSING', 'err.java', { detail: firstLine(text) });
   }
-  return new AppError('IBMI_ERROR', prefix + firstLine(text));
+  return context
+    ? appError('IBMI_ERROR', 'err.ibmiContext', { context: { key: context }, detail: firstLine(text) })
+    : appError('IBMI_ERROR', 'err.ibmi', { detail: firstLine(text) });
 }
 
 /** Enveloppe autour d'un driver (JDBC, Code for IBM i ou simulé). */

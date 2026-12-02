@@ -44,6 +44,7 @@ ibmi_analyser/
 │   ├── scanner.js             # DSPPGMREF + OBJECT_STATISTICS + BOUND_SRVPGM_INFO + DSPDBR
 │   ├── inspector.js           # DSPFFD + DSPFD *ACCPTH (+ repli SYSCOLUMNS2)
 │   ├── sources.js             # Source d'un objet : membre (SYSPARTITIONSTAT), modules ILE (BOUND_MODULE_INFO)
+│   ├── i18n.js                # Traductions français / anglais (interface + messages), module UMD
 │   └── mockClient.js          # Jeu de données simulé
 ├── ui/
 │   └── index.html             # Interface commune (navigateur ou panneau VS Code)
@@ -88,7 +89,7 @@ const config = {
 
 ## 4. API REST
 
-Toutes les erreurs : `{ "error": "<message lisible>", "code": "<CODE>" }` avec codes `BAD_REQUEST` (400), `AUTH_FAILED` (401), `SESSION_EXPIRED` (401), `HOST_UNREACHABLE` (502), `JAVA_MISSING` (500), `IBMI_ERROR` (500).
+Toutes les erreurs : `{ "error": "<message lisible>", "code": "<CODE>", "key": "<clé>", "params": {…} }` (`key`/`params` : message traduisible, voir § 5 Langue) avec codes `BAD_REQUEST` (400), `AUTH_FAILED` (401), `SESSION_EXPIRED` (401), `HOST_UNREACHABLE` (502), `JAVA_MISSING` (500), `IBMI_ERROR` (500).
 
 ### 4.0. `GET /api/config` et `POST /api/session`, `POST /api/logout`
 
@@ -212,6 +213,7 @@ Reprise du design et du rendu SVG de la démo, **généralisée** :
 * **Filtres** : vue Programmes / Fichiers, filtre par bibliothèque, recherche, types (légende), masquer `*FILE/*ALL/*VARIABLE`, déplier les sous-programmes, **compacter les utilitaires** appelés par ≥ N programmes (N réglable), **liste d'objets masqués** saisie par l'utilisateur (mémorisée en `localStorage`).
 * **Sections (vue Programmes)** : « Points d'entrée » (programmes non appelés), « Programmes appelés et programmes de service » (repliées par défaut). **Vue Fichiers** : PF, LF, DSPF, PRTF, zones de données, programmes de service → appelants.
 * **Thème clair / sombre** : bouton de l'en-tête (automatique → clair → sombre), mémorisé dans les préférences. « Automatique » suit le thème de VS Code (classes `vscode-dark` / `vscode-light` du panneau) ou `prefers-color-scheme` dans le navigateur. Toutes les couleurs (y compris celles des nœuds et des flèches SVG) sont des variables CSS redéfinies par `html[data-theme="dark"]`.
+* **Langue (français / anglais)** : dans VS Code, celle de VS Code (`vscode.env.language`, transmise à la page par `window.IBMI_LANG`) ; dans le navigateur, `navigator.language`. Français si la langue commence par `fr`, anglais sinon. Tous les textes viennent du dictionnaire `core/i18n.js` (`t(clé, paramètres)` dans la page, attributs `data-i18n`, `data-i18n-title`, `data-i18n-placeholder`, `data-i18n-html`, `data-i18n-aria` pour le HTML statique, vide par défaut). Les erreurs et avertissements produits par `core/`, le serveur ou l'extension sont des messages `{ key, params, text }` (`text` : langue de l'hôte, pour les journaux et les exports) que la page retraduit ; une chaîne (ancien cache ou export) s'affiche telle quelle. Les données IBM i (textes d'objets, libellés de zones, messages CPF) ne sont jamais traduites. Ajouter une langue : un dictionnaire de plus dans `core/i18n.js` (les tests vérifient que les langues ont les mêmes clés et les mêmes paramètres).
 * **Rendu paresseux** : le SVG d'une carte n'est construit que lorsqu'elle devient visible et dépliée (volumes de plusieurs milliers de programmes).
 
 ### Classification (métadonnées d'abord)
@@ -246,6 +248,7 @@ Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête
 6. Une bibliothèque vide ou inexistante produit un avertissement, pas un échec du scan.
 7. Les accents (CCSID 297/1147/65535) s'affichent sans corruption.
 8. Aucune règle propre à un jeu de données n'est présente dans le code.
+9. L'interface s'affiche en anglais quand VS Code (ou le navigateur) n'est pas en français, et en français sinon.
 
 ---
 
@@ -253,8 +256,9 @@ Ouvert au clic sur un nœud (le clic garde aussi la mise en évidence). En-tête
 
 * **Dépendance :** `halcyontechltd.code-for-ibmi` (`extensionDependencies`). L'extension lit `exports.instance.getConnection()` et s'abonne aux événements `connected` / `disconnected`.
 * **Exécution :** toutes les instructions passent par `connection.runSQL([sql], { bindings })`, c'est-à-dire le job SQL de Code for IBM i. Les commandes CL utilisent `CALL QSYS2.QCMDEXC('…')` **dans ce même job** : `DSPPGMREF` vers `QTEMP` puis la lecture SQL voient le même `QTEMP`. Les instructions sont passées en tableau pour que `runSQL` ne les découpe pas sur `;`. Une file d'attente sérialise les opérations (scan, structure).
-* **Interface :** `ui/index.html` copié dans `media/` et chargé dans un panneau webview avec une CSP à nonce (aucun gestionnaire `onclick` inline). La page détecte `acquireVsCodeApi` et remplace `fetch('/api/…')` par des messages `{ type: 'request', id, path, body }` ; l'extension répond `{ type: 'response', id, ok, data | error, code }` avec **le même contrat que l'API REST** (§ 4). Routes propres à l'extension : `/api/openSource`, `/api/saveFile` (boîte « Enregistrer sous », les webviews ne téléchargent pas), `/api/prefs` (préférences dans l'état global, jamais de mot de passe).
+* **Interface :** `ui/index.html` copié dans `media/` (avec `core/i18n.js` intégré à la page) et chargé dans un panneau webview avec une CSP à nonce (aucun gestionnaire `onclick` inline). La page détecte `acquireVsCodeApi` et remplace `fetch('/api/…')` par des messages `{ type: 'request', id, path, body }` ; l'extension répond `{ type: 'response', id, ok, data | error, code }` avec **le même contrat que l'API REST** (§ 4). Routes propres à l'extension : `/api/openSource`, `/api/saveFile` (boîte « Enregistrer sous », les webviews ne téléchargent pas), `/api/prefs` (préférences dans l'état global, jamais de mot de passe).
 * **Événements extension → page :** `config` (connexion ou déconnexion Code for IBM i), `scanLibraries` (menu contextuel).
+* **Langue :** celle de VS Code (voir § 5) pour la page, les notifications et les titres de commandes (`package.nls.json` en anglais, `package.nls.fr.json`).
 * **Commandes :** « Ouvrir l'explorateur de références » (palette) ; « Explorer les références (DSPPGMREF) » au clic droit sur une ou plusieurs bibliothèques du navigateur d'objets ou de la liste de bibliothèques.
 * **Ouvrir le source :** bouton du bloc Source du tiroir (un bouton par module pour les programmes ILE) ; le type du membre est lu dans `QSYS2.SYSPARTITIONSTAT` (repli : attribut de l'objet ou du module), puis `code-for-ibmi.openEditable` sur `LIB/FICHIER/MEMBRE.TYPE`. Source dans l'IFS : `/api/openSource { streamFile }` (chemin absolu validé, sans `..`) puis `openEditable` sur ce chemin.
 * **Cache :** stockage global de l'extension (`globalStorageUri/cache`), même format que l'application web.

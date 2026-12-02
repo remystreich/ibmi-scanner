@@ -12,6 +12,7 @@ Deux formes, même logique (`core/`) et même interface (`ui/index.html`) :
 | Prérequis | VS Code + Code for IBM i | Node.js 26 + JDK 11+ |
 | Ouvrir le source d'un objet | Oui, dans l'éditeur (membres et IFS, programmes ILE par module) | Non (le source est affiché) |
 | Thème | Suit VS Code (ou clair / sombre) | Suit le système (ou clair / sombre) |
+| Langue (français / anglais) | Celle de VS Code | Celle du navigateur |
 
 ## Extension VS Code
 
@@ -28,6 +29,7 @@ Développement :
 npm install                 # à la racine : installe core, web et vscode
 npm test                    # tests de l'extension (faux VS Code + faux Code for IBM i, données simulées)
 npm run vscode:harness      # panneau de l'extension dans un navigateur : http://127.0.0.1:3998
+                            # (VSCODE_LANG=en npm run vscode:harness : VS Code simulé en anglais)
 npm run vscode:package      # construit dist/ibmi-reference-explorer-<version>.vsix
 ```
 

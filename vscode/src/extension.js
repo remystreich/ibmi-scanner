@@ -20,7 +20,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const core = require('@ibmi-explorer/core');
 
-const { AppError } = core;
+const { appError, i18n } = core;
 
 const CODE_FOR_IBMI_ID = 'halcyontechltd.code-for-ibmi';
 const PREFS_KEY = 'ibmiExplorer.prefs';
@@ -41,7 +41,7 @@ let codeForIBMi = null;
 async function getCodeForIBMi() {
   if (codeForIBMi) return codeForIBMi;
   const ext = vscode.extensions.getExtension(CODE_FOR_IBMI_ID);
-  if (!ext) throw new AppError('NOT_CONNECTED', 'L\'extension Code for IBM i n\'est pas installée.', 400);
+  if (!ext) throw appError('NOT_CONNECTED', 'err.noCodeForIBMi', null, 400);
   codeForIBMi = ext.isActive ? ext.exports : await ext.activate();
   return codeForIBMi;
 }
@@ -63,8 +63,7 @@ function connectionInfo() {
 function requireConnection() {
   const c = currentConnection();
   if (!c) {
-    throw new AppError('NOT_CONNECTED',
-      'Aucun système connecté dans Code for IBM i : connectez-vous d\'abord à un IBM i.', 400);
+    throw appError('NOT_CONNECTED', 'err.notConnected', null, 400);
   }
   return c;
 }
@@ -99,6 +98,7 @@ function defaultLibraries() {
 function uiConfig() {
   return {
     mode: 'vscode',
+    language: i18n.getLanguage(),
     mock: false,
     passwordless: true,
     canOpenSource: true,
@@ -139,10 +139,10 @@ const handlers = {
   },
 
   '/api/fields': async (b) => {
-    const file = core.ibmiName(b.file, 'Fichier');
+    const file = core.ibmiName(b.file, 'label.file');
     const libraries = b.libraries ? core.libraryList(b.libraries) : [];
     const library = b.library && core.isIbmiName(b.library) ? core.ibmiName(b.library) : '';
-    if (!library && libraries.length === 0) throw new AppError('BAD_REQUEST', 'Bibliothèque du fichier inconnue.');
+    if (!library && libraries.length === 0) throw appError('BAD_REQUEST', 'err.unknownFileLibrary');
     return runOnConnection((conn) =>
       core.describeFile(conn, { library, file, objAttribute: b.objAttribute, libraries })
     );
@@ -158,7 +158,7 @@ const handlers = {
       requireConnection();
       const opened = await vscode.commands.executeCommand('code-for-ibmi.openEditable', stmf);
       if (opened === false) {
-        throw new AppError('IBMI_ERROR', `Impossible d'ouvrir ${stmf} : fichier introuvable ou non autorisé.`);
+        throw appError('IBMI_ERROR', 'err.openStmf', { path: stmf });
       }
       return { opened: true, path: stmf };
     }
@@ -167,7 +167,7 @@ const handlers = {
     }));
     const opened = await vscode.commands.executeCommand('code-for-ibmi.openEditable', member.path);
     if (opened === false) {
-      throw new AppError('IBMI_ERROR', `Impossible d'ouvrir ${member.library}/${member.file}(${member.member}) : membre introuvable ou non autorisé.`);
+      throw appError('IBMI_ERROR', 'err.openMember', { path: `${member.library}/${member.file}(${member.member})` });
     }
     return { opened: true, path: member.path };
   },
@@ -185,7 +185,7 @@ const handlers = {
 
   '/api/clipboard': async (b) => {
     const text = String(b.text == null ? '' : b.text);
-    if (text.length > 1000000) throw new AppError('BAD_REQUEST', 'Texte trop long pour le presse-papiers.');
+    if (text.length > 1000000) throw appError('BAD_REQUEST', 'err.clipboardTooLong');
     await vscode.env.clipboard.writeText(text);
     return { copied: true };
   },
@@ -201,13 +201,12 @@ const handlers = {
 async function handleRequest(msg) {
   const handler = handlers[msg.path];
   try {
-    if (!handler) throw new AppError('NOT_FOUND', 'Route inconnue : ' + msg.path, 404);
+    if (!handler) throw appError('NOT_FOUND', 'err.unknownRoute', { path: String(msg.path).slice(0, 100) }, 404);
     await getCodeForIBMi();
     const data = await handler(msg.body || {});
     post({ type: 'response', id: msg.id, ok: true, data });
   } catch (err) {
-    const appErr = core.toAppError(err);
-    post({ type: 'response', id: msg.id, ok: false, error: appErr.message, code: appErr.code });
+    post({ type: 'response', id: msg.id, ok: false, ...core.errorBody(core.toAppError(err)) });
   }
 }
 
@@ -243,8 +242,12 @@ function buildHtml(webview) {
   ].join('; ');
   html = html.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
   const initial = JSON.stringify(prefs).replace(/</g, '\\u003c');
-  html = html.replace('<script>',
-    `<script nonce="${nonce}">window.IBMI_INITIAL_PREFS = ${initial};</script>\n<script nonce="${nonce}">`);
+  const lang = JSON.stringify(i18n.getLanguage());
+  // Chaque <script> de la page (dictionnaire de traductions, application) porte le nonce
+  html = html.replace(/<script>/g, () => `<script nonce="${nonce}">`);
+  // Préférences et langue de VS Code, définies avant tout autre script
+  html = html.replace(`<script nonce="${nonce}">`, () =>
+    `<script nonce="${nonce}">window.IBMI_INITIAL_PREFS = ${initial}; window.IBMI_LANG = ${lang};</script>\n<script nonce="${nonce}">`);
   return html;
 }
 
@@ -299,6 +302,8 @@ function librariesFromNodes(node, selected) {
 
 function activate(context) {
   extContext = context;
+  // Langue de l'interface et des messages : celle de VS Code (français, sinon anglais)
+  i18n.setLanguage(vscode.env.language);
   cache = core.createFileCache(path.join(context.globalStorageUri.fsPath, 'cache'));
 
   context.subscriptions.push(
@@ -308,7 +313,7 @@ function activate(context) {
     vscode.commands.registerCommand('ibmiExplorer.scanLibrary', async (node, selected) => {
       const libraries = librariesFromNodes(node, selected);
       if (!libraries.length) {
-        vscode.window.showWarningMessage('Sélectionnez une bibliothèque dans la vue IBM i.');
+        vscode.window.showWarningMessage(i18n.t('vscode.selectLibrary'));
         return;
       }
       pendingLibraries = libraries;

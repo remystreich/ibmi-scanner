@@ -36,8 +36,8 @@ async function request(panel, apiPath, body) {
   return res.data;
 }
 
-async function setup({ connected = true } = {}) {
-  const host = createFakeHost();
+async function setup({ connected = true, language } = {}) {
+  const host = createFakeHost({ language });
   if (connected) await host.connect();
   const ext = host.loadExtension();
   ext.activate(host.context);
@@ -79,7 +79,7 @@ test('scan complet sur la connexion Code for IBM i (même job : QCMDEXC + QTEMP)
   assert.strictEqual(data.stats.pgmrefRows, 56);
   assert.strictEqual(data.stats.bindings, 4);
   assert.strictEqual(data.stats.dbr, 3);
-  assert.ok(data.warnings.some(w => /NOPE .*CPF9810/.test(w)), data.warnings.join('\n'));
+  assert.ok(data.warnings.some(w => w.key === 'warn.stepKnown' && /NOPE .*CPF9810/.test(w.text)), JSON.stringify(data.warnings));
   // Les commandes passent par QCMDEXC dans le job SQL, les requêtes QSYS2 sont paramétrées
   assert.ok(host.log.some(l => l.sql && /CALL QSYS2\.QCMDEXC\('DSPPGMREF PGM\(APPPTF\/\*ALL\)/.test(l.sql)));
   const objstat = host.log.find(l => l.sql && /OBJECT_STATISTICS\(\?/.test(l.sql));
@@ -166,4 +166,23 @@ test('préférences et export : jamais de mot de passe, fichier enregistré', as
   const r = await request(panel, '/api/saveFile', { filename: '../../evil name.json', content: '{"a":1}' });
   assert.strictEqual(r.saved, true);
   assert.strictEqual(fs.readFileSync(path.join(host.storageDir, 'evil_name.json'), 'utf8'), '{"a":1}');
+});
+
+test('langue de VS Code : interface et messages en anglais, sinon en français', async () => {
+  const en = await setup({ language: 'en-US' });
+  assert.match(en.panel.webview.html, /window\.IBMI_LANG = "en"/);
+  assert.strictEqual((await request(en.panel, '/api/config')).language, 'en');
+  const err = await request(en.panel, '/api/modules', { library: 'APP PGM', program: 'X', objectType: '*PGM' }).catch(e => e);
+  assert.strictEqual(err.message, 'Invalid IBM i library name: “APP PGM”');
+  const scan = await request(en.panel, '/api/scan', { libraries: ['NOPE'], forceRefresh: true });
+  assert.ok(scan.warnings.some(w => w.text === 'NOPE — DSPPGMREF: library not found (CPF9810)'), JSON.stringify(scan.warnings));
+
+  const fr = await setup({ language: 'fr' });
+  assert.match(fr.panel.webview.html, /window\.IBMI_LANG = "fr"/);
+  const errFr = await request(fr.panel, '/api/modules', { library: 'APP PGM', program: 'X', objectType: '*PGM' }).catch(e => e);
+  assert.strictEqual(errFr.message, 'Bibliothèque IBM i invalide : « APP PGM »');
+
+  // Langue non prise en charge : anglais
+  const de = await setup({ language: 'de' });
+  assert.strictEqual((await request(de.panel, '/api/config')).language, 'en');
 });

@@ -18,6 +18,15 @@
         "node vscode/build.js && PORT=3998 node vscode/test/harness.js"
       ],
       "port": 3998
+    },
+    {
+      "name": "vscode-harness-en",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "node vscode/build.js && VSCODE_LANG=en PORT=3997 node vscode/test/harness.js"
+      ],
+      "port": 3997
     }
   ]
 }

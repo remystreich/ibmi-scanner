@@ -7,7 +7,10 @@ require('dotenv').config({ path: path.join(ROOT, '.env'), quiet: true });
 const express = require('express');
 const core = require('@ibmi-explorer/core');
 const validate = core;
-const { AppError } = core;
+const { appError, errorBody, i18n } = core;
+
+// Langue des journaux et des messages du serveur ; l'interface retraduit les erreurs dans la sienne
+i18n.setLanguage(process.env.IBMI_LANG || Intl.DateTimeFormat().resolvedOptions().locale);
 const client = require('./ibmiClient');
 
 const cache = core.createFileCache(path.join(ROOT, 'cache'));
@@ -19,6 +22,8 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(ROOT, 'ui')));
+// Dictionnaire de traductions commun (chargé par ui/index.html)
+app.get('/i18n.js', (req, res) => res.sendFile(path.join(ROOT, 'core', 'i18n.js')));
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -51,7 +56,7 @@ app.post('/api/session', wrap(async (req, res) => {
       && user === (process.env.IBMI_USER || '').trim().toUpperCase()) {
     password = process.env.IBMI_PASSWORD;
   }
-  if (!password && !client.MOCK) throw new AppError('BAD_REQUEST', 'Mot de passe requis.');
+  if (!password && !client.MOCK) throw appError('BAD_REQUEST', 'err.passwordRequired');
   const secure = b.secure === true || b.secure === 'true';
 
   const session = await client.createSession({ host, user, password, secure });
@@ -82,11 +87,11 @@ app.post('/api/scan', wrap(async (req, res) => {
 
 app.post('/api/fields', wrap(async (req, res) => {
   const b = req.body || {};
-  const file = validate.ibmiName(b.file, 'Fichier');
+  const file = validate.ibmiName(b.file, 'label.file');
   const libraries = b.libraries ? validate.libraryList(b.libraries) : [];
   const library = b.library && validate.isIbmiName(b.library) ? validate.ibmiName(b.library) : '';
   if (!library && libraries.length === 0) {
-    throw new AppError('BAD_REQUEST', 'Bibliothèque du fichier inconnue.');
+    throw appError('BAD_REQUEST', 'err.unknownFileLibrary');
   }
   const session = client.getSession(b.sessionId);
   const result = await client.runExclusive(session, (conn) =>
@@ -106,34 +111,30 @@ app.post('/api/modules', wrap(async (req, res) => {
 }));
 
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: 'Route inconnue', code: 'NOT_FOUND' });
+  res.status(404).json(errorBody(appError('NOT_FOUND', 'err.unknownRoute', { path: req.originalUrl.slice(0, 100) }, 404)));
 });
 
 // Gestion d'erreurs : jamais de mot de passe ni de pile dans la réponse
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   if (err && err.type === 'entity.parse.failed') {
-    return res.status(400).json({ error: 'JSON invalide.', code: 'BAD_REQUEST' });
+    return res.status(400).json(errorBody(appError('BAD_REQUEST', 'err.badJson')));
   }
   const appErr = client.toAppError(err);
   if (appErr.status >= 500) console.error(`[erreur] ${appErr.code} : ${appErr.message}`);
-  res.status(appErr.status).json({ error: appErr.message, code: appErr.code });
+  res.status(appErr.status).json(errorBody(appErr));
 });
 
 // Express 5 appelle ce callback aussi en cas d'échec d'écoute : il faut tester l'erreur.
 const server = app.listen(PORT, HOST, (err) => {
   if (err) {
     if (err.code === 'EADDRINUSE') {
-      console.error(`Le port ${PORT} est déjà utilisé : un autre serveur tourne sans doute déjà ` +
-        '(par exemple « npm run mock » dans un autre terminal). Arrêtez-le (Ctrl+C) ' +
-        `ou choisissez un autre port : PORT=${PORT + 1} npm start`);
+      console.error(i18n.t('server.portInUse', { port: PORT, next: PORT + 1 }));
     } else {
-      console.error(`Impossible d'écouter sur ${HOST}:${PORT} : ${err.message}`);
+      console.error(i18n.t('server.listenFailed', { address: `${HOST}:${PORT}`, detail: err.message }));
     }
     process.exit(1);
   }
-  console.log(client.MOCK
-    ? `IBM i Reference Explorer : http://${HOST}:${PORT}  (MODE SIMULÉ : données fictives, aucune connexion IBM i)`
-    : `IBM i Reference Explorer : http://${HOST}:${PORT}`);
+  console.log(i18n.t(client.MOCK ? 'server.listeningMock' : 'server.listening', { url: `http://${HOST}:${PORT}` }));
 });
 
 function shutdown() {

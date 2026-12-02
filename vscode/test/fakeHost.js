@@ -15,7 +15,7 @@ const os = require('os');
 const fs = require('fs');
 const core = require('@ibmi-explorer/core');
 
-function createFakeHost({ storageDir } = {}) {
+function createFakeHost({ storageDir, language = 'fr' } = {}) {
   const commands = new Map();
   const subscribers = { connected: [], disconnected: [] };
   const log = [];
@@ -123,6 +123,7 @@ function createFakeHost({ storageDir } = {}) {
       fs: { async writeFile(uri, data) { fs.writeFileSync(uri.fsPath, data); } }
     },
     env: {
+      language,
       clipboard: { async writeText(t) { log.push({ clipboard: t }); } }
     }
   };
